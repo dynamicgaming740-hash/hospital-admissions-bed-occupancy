@@ -129,7 +129,45 @@
       font-weight: 600;
       color: #062846;
       line-height: 1.3;
+      margin-bottom: 8px;
     }
+    .date-range-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .date-range-grid label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #062138;
+      display: block;
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+    .date-range-grid input[type="date"] {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.9);
+    }
+    .apply-date-btn {
+      margin-top: 2px;
+      width: 100%;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: #0a365c;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .apply-date-btn:hover { background: #0f4c81; }
 
     .sidebar-filters {
       display: flex;
@@ -564,6 +602,17 @@
           </svg>
           <span id="sidebarFilterStatus">No filters applied</span>
         </div>
+        <div class="date-range-grid">
+          <div>
+            <label for="startDateInput">From</label>
+            <input type="date" id="startDateInput" />
+          </div>
+          <div>
+            <label for="endDateInput">To</label>
+            <input type="date" id="endDateInput" />
+          </div>
+          <button id="applyDateBtn" class="apply-date-btn" type="button">Apply Date Filter</button>
+        </div>
       </div>
 
       <div class="sidebar-filters" aria-label="Interactive Slicers">
@@ -975,6 +1024,8 @@
         month: "ALL",
         admType: "ALL",
         gender: "ALL",
+        startDate: "",
+        endDate: "",
         dqFilter: "ALL"
       };
 
@@ -995,7 +1046,15 @@
       const monthSelect = document.getElementById("monthSelect");
       const admTypeSelect = document.getElementById("admTypeSelect");
       const genderSelect = document.getElementById("genderSelect");
+      const startDateInput = document.getElementById("startDateInput");
+      const endDateInput = document.getElementById("endDateInput");
+      const applyDateBtn = document.getElementById("applyDateBtn");
       const resetBtn = document.getElementById("resetBtn");
+
+      startDateInput.min = DATA.start_date;
+      startDateInput.max = DATA.snapshot_date;
+      endDateInput.min = DATA.start_date;
+      endDateInput.max = DATA.snapshot_date;
       const scopeTag = document.getElementById("scopeTag");
       const tooltip = document.getElementById("tooltip");
 
@@ -1068,12 +1127,30 @@
       admTypeSelect.addEventListener("change", () => { state.admType = admTypeSelect.value; render(); });
       genderSelect.addEventListener("change", () => { state.gender = genderSelect.value; render(); });
       dqFilterSelect.addEventListener("change", () => { state.dqFilter = dqFilterSelect.value; renderDQTab(); });
+
+      applyDateBtn.addEventListener("click", () => {
+        let s = startDateInput.value.trim();
+        let e = endDateInput.value.trim();
+        if (s && e && s > e) {
+          const tmp = s; s = e; e = tmp;
+          startDateInput.value = s;
+          endDateInput.value = e;
+        }
+        state.startDate = s;
+        state.endDate = e;
+        render();
+      });
+
       resetBtn.addEventListener("click", () => {
         state.year = "ALL";
         state.dept = "ALL";
         state.month = "ALL";
         state.admType = "ALL";
         state.gender = "ALL";
+        state.startDate = "";
+        state.endDate = "";
+        startDateInput.value = "";
+        endDateInput.value = "";
         populateYearAndMonthSelectors();
         deptSelect.value = "ALL";
         admTypeSelect.value = "ALL";
@@ -1120,8 +1197,27 @@
           .map(x => ({ ...x, pct: x.beds > 0 ? +(x.occ * 100 / x.beds).toFixed(2) : 0 }));
       }
 
+      function hasCustomDateRange() {
+        return Boolean(state.startDate || state.endDate);
+      }
+
+      function matchesDateRange(dateStr) {
+        if (state.startDate && dateStr < state.startDate) return false;
+        if (state.endDate && dateStr > state.endDate) return false;
+        return true;
+      }
+
+      function matchesMonthWindow(ym) {
+        if (state.startDate && ym < state.startDate.slice(0, 7)) return false;
+        if (state.endDate && ym > state.endDate.slice(0, 7)) return false;
+        return true;
+      }
+
       function getScopedMonths() {
-        return ALL_MONTHS.filter(m => state.year === "ALL" || m.year === state.year);
+        return ALL_MONTHS.filter(m =>
+          (state.year === "ALL" || m.year === state.year) &&
+          matchesMonthWindow(m.ym)
+        );
       }
 
       function render() {
@@ -1132,9 +1228,13 @@
         const monthLbl = monthObj ? `${monthObj.name} ${monthObj.year}` : "All Months";
         const typeLbl = state.admType === "ALL" ? "" : ` • ${state.admType}`;
         const genderLbl = state.gender === "ALL" ? "" : ` • ${state.gender === "F" ? "Female" : "Male"}`;
-        scopeTag.textContent = `Scope: ${yearLbl} • ${deptLbl} • ${monthLbl}${typeLbl}${genderLbl}`;
+        const dateRangeLbl = hasCustomDateRange()
+          ? ` • ${state.startDate || DATA.start_date} to ${state.endDate || DATA.snapshot_date}`
+          : "";
+        scopeTag.textContent = `Scope: ${yearLbl} • ${deptLbl} • ${monthLbl}${typeLbl}${genderLbl}${dateRangeLbl}`;
 
         const activeFilterParts = [];
+        if (hasCustomDateRange()) activeFilterParts.push(`${state.startDate || DATA.start_date} → ${state.endDate || DATA.snapshot_date}`);
         if (state.year !== "ALL") activeFilterParts.push(`FY ${state.year}`);
         if (state.dept !== "ALL") activeFilterParts.push(state.dept);
         if (monthObj) activeFilterParts.push(`${monthObj.name} ${monthObj.year}`);
@@ -1143,21 +1243,23 @@
         document.getElementById("sidebarFilterStatus").textContent =
           activeFilterParts.length ? activeFilterParts.join(", ") : "No filters applied";
 
-        // Filter daily census (Year + Dept + Month)
+        // Filter daily census (Year + Dept + Month + Custom Date Range)
         const dailyFiltered = DATA.daily.filter(r =>
           (state.year === "ALL" || r.ym.startsWith(state.year)) &&
           (state.dept === "ALL" || r.dept === state.dept) &&
-          (state.month === "ALL" || r.ym === state.month)
+          (state.month === "ALL" || r.ym === state.month) &&
+          matchesDateRange(r.d)
         );
         const dailySeries = aggregateDaily(dailyFiltered);
 
-        // Filter admission cubes (Year + Dept + Month + AdmType + Gender)
+        // Filter admission cubes (Year + Dept + Month + AdmType + Gender + Overlapping Months)
         const admFiltered = DATA.adm_cubes.filter(r =>
           (state.year === "ALL" || r.ym.startsWith(state.year)) &&
           (state.dept === "ALL" || r.dept === state.dept) &&
           (state.month === "ALL" || r.ym === state.month) &&
           (state.admType === "ALL" || r.at === state.admType) &&
-          (state.gender === "ALL" || r.g === state.gender)
+          (state.gender === "ALL" || r.g === state.gender) &&
+          matchesMonthWindow(r.ym)
         );
 
         let totalValidAdm = 0, dischargedCnt = 0, activeCnt = 0, losSum = 0, sameDayCnt = 0;
@@ -1172,7 +1274,18 @@
           sameDayCnt += r.sd;
         });
 
-        const alos = dischargedCnt > 0 ? (losSum / dischargedCnt) : 0;
+        // When a custom date range is applied (with all admission types), use exact daily admission/discharge counts
+        if (hasCustomDateRange() && state.admType === "ALL") {
+          totalValidAdm = dailySeries.reduce((a, d) => a + d.adm, 0);
+          dischargedCnt = dailySeries.reduce((a, d) => a + d.dis, 0);
+          if (state.gender === "ALL") {
+            sameDayCnt = dailySeries.reduce((a, d) => a + d.sd, 0);
+          }
+        }
+
+        const alos = (losSum > 0 && admFiltered.length > 0)
+          ? (losSum / admFiltered.filter(r => r.st === "DISCHARGED").reduce((a, r) => a + r.dc, 0))
+          : 0;
         const sameDayRate = dischargedCnt > 0 ? (sameDayCnt * 100 / dischargedCnt) : 0;
 
         let occBedDays = 0, availBedDays = 0, peakDays = 0, critDays = 0;
@@ -1349,7 +1462,8 @@
           const dDaily = DATA.daily.filter(r =>
             r.dept === dept.department_name &&
             (state.year === "ALL" || r.ym.startsWith(state.year)) &&
-            (state.month === "ALL" || r.ym === state.month)
+            (state.month === "ALL" || r.ym === state.month) &&
+            matchesDateRange(r.d)
           );
           let occ = 0, beds = 0;
           dDaily.forEach(r => { occ += getDailyOcc(r); beds += r.beds; });
@@ -1361,6 +1475,7 @@
             (state.month === "ALL" || r.ym === state.month) &&
             (state.admType === "ALL" || r.at === state.admType) &&
             (state.gender === "ALL" || r.g === state.gender) &&
+            matchesMonthWindow(r.ym) &&
             r.st === "DISCHARGED"
           );
           let losSum = 0, dc = 0;
@@ -1401,13 +1516,23 @@
             (state.year === "ALL" || r.ym.startsWith(state.year)) &&
             (state.month === "ALL" || r.ym === state.month) &&
             (state.admType === "ALL" || r.at === state.admType) &&
-            (state.gender === "ALL" || r.g === state.gender)
+            (state.gender === "ALL" || r.g === state.gender) &&
+            matchesMonthWindow(r.ym)
           );
           let stays = 0, losSum = 0, dc = 0;
           dAdm.forEach(r => {
             stays += r.n;
             if (r.st === "DISCHARGED") { losSum += r.los; dc += r.dc; }
           });
+          if (hasCustomDateRange() && state.admType === "ALL") {
+            const dDaily = DATA.daily.filter(r =>
+              r.dept === dept.department_name &&
+              (state.year === "ALL" || r.ym.startsWith(state.year)) &&
+              (state.month === "ALL" || r.ym === state.month) &&
+              matchesDateRange(r.d)
+            );
+            stays = dDaily.reduce((a, r) => a + getDailyAdm(r), 0);
+          }
           const alos = dc > 0 ? (losSum / dc) : 0;
           return { name: dept.department_name, stays, alos };
         }).sort((a, b) => b.stays - a.stays);
@@ -1431,8 +1556,8 @@
       function renderBottomAnalysis(deptStats, mStats, dailySeries) {
         const topDept = deptStats[0];
         const sortedMonths = [...mStats].sort((a, b) => b.pct - a.pct);
-        const peakMonth = sortedMonths[0];
-        const lowMonth = sortedMonths[sortedMonths.length - 1];
+        const peakMonth = sortedMonths[0] || { name: "--", year: "", pct: 0, adm: 0 };
+        const lowMonth = sortedMonths[sortedMonths.length - 1] || peakMonth;
         const topDay = [...dailySeries].sort((a, b) => (b.pct - a.pct) || (b.occ - a.occ))[0];
         const dq = DATA.dq_summary;
 
@@ -1465,17 +1590,25 @@
 
         const scopedMonths = getScopedMonths();
         const mStats = scopedMonths.map(m => {
-          const dRows = DATA.daily.filter(r => r.ym === m.ym && (state.dept === "ALL" || r.dept === state.dept));
+          const dRows = DATA.daily.filter(r =>
+            r.ym === m.ym &&
+            (state.dept === "ALL" || r.dept === state.dept) &&
+            matchesDateRange(r.d)
+          );
           let occ = 0, beds = 0, adm = 0;
           dRows.forEach(r => { occ += getDailyOcc(r); beds += r.beds; });
 
-          const aRows = DATA.adm_cubes.filter(r =>
-            r.ym === m.ym &&
-            (state.dept === "ALL" || r.dept === state.dept) &&
-            (state.admType === "ALL" || r.at === state.admType) &&
-            (state.gender === "ALL" || r.g === state.gender)
-          );
-          aRows.forEach(r => { adm += r.n; });
+          if (hasCustomDateRange() && state.admType === "ALL") {
+            dRows.forEach(r => { adm += getDailyAdm(r); });
+          } else {
+            const aRows = DATA.adm_cubes.filter(r =>
+              r.ym === m.ym &&
+              (state.dept === "ALL" || r.dept === state.dept) &&
+              (state.admType === "ALL" || r.at === state.admType) &&
+              (state.gender === "ALL" || r.g === state.gender)
+            );
+            aRows.forEach(r => { adm += r.n; });
+          }
           const pct = beds > 0 ? +(occ * 100 / beds).toFixed(2) : 0;
           return { ...m, adm, pct };
         });
@@ -1623,7 +1756,11 @@
           html += `<tr><td>${dept.department_name}</td>`;
           let yrOcc = 0, yrBeds = 0;
           scopedMonths.forEach(m => {
-            const rows = DATA.daily.filter(r => r.dept === dept.department_name && r.ym === m.ym);
+            const rows = DATA.daily.filter(r =>
+              r.dept === dept.department_name &&
+              r.ym === m.ym &&
+              matchesDateRange(r.d)
+            );
             let occ = 0, beds = 0;
             rows.forEach(r => { occ += getDailyOcc(r); beds += r.beds; });
             yrOcc += occ; yrBeds += beds;
