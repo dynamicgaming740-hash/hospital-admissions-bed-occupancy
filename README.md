@@ -96,7 +96,25 @@ Use the **Department**, **Month**, and **Admission Type** slicers, click any mon
 pip install -r requirements.txt
 python run_all.py
 ```
-This deterministically regenerates the raw data, cleans all edge cases, exports the Star Schema CSVs, updates the dashboard data and reports, and asserts `0` mismatches between Python and SQL across all `2,190` `(date, department)` cells and all `20` manually verified patients (`24/24` rows).
+This deterministically regenerates the raw data, cleans all edge cases, exports the Star Schema CSVs, updates the dashboard data and reports, and asserts `0` mismatches between Python and SQL across all `(date, department)` cells and all `20` manually verified patients (`24/24` rows).
+
+### 3. Update Dates Regularly (Daily Patient Entry & Discharge Workflow)
+Whenever new patients are admitted, active patients are discharged, or you want to advance the reporting snapshot date:
+
+- **Source of truth:** `data/raw/hospital_admissions_raw.csv` (edit directly or via CLI helper `src/update_patient_record.py`).
+- **Admit a new patient:**
+  ```bash
+  python src/update_patient_record.py admit --patient PAT-20001 --dept "Cardiology" --adm-date 2026-01-02 --type Emergency --diagnosis "Atrial Fibrillation" --age 64 --gender M
+  ```
+- **Discharge an active patient:**
+  ```bash
+  python src/update_patient_record.py discharge --admission ADM-10001 --dis-date 2026-01-05
+  ```
+- **Refresh all dates, Star Schema tables, reports & dashboard as of any date (or `today`):**
+  ```bash
+  python src/update_patient_record.py refresh --snapshot-date today
+  ```
+`clean_admissions.py` automatically expands `DIM_DATE` and `FACT_DAILY_OCCUPANCY` from the earliest admission date through the latest date (or `--snapshot-date`), recalculates `ALOS`, `Occupancy %`, active stays, and `dashboard/dashboard_data.js`, and dynamically populates new years/months in `dashboard/index.html`.
 
 ### 3. Deploy to Oracle Database & Power BI Desktop
 1. **Oracle SQL:** Run `sql/oracle/01_ddl_star_schema.sql`, `02_load_data.sql` (plus `sqlldr` with `sql/oracle/sqlldr_controls/*.ctl`), `03_views_occupancy.sql`, and `04_kpi_queries.sql`.

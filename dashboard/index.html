@@ -775,33 +775,56 @@
       }
 
       const state = {
+        year: "ALL",
         dept: "ALL",
         month: "ALL",
         admType: "ALL",
         dqFilter: "ALL"
       };
 
-      const MONTHS = [
-        { num: 1, ym: "2025-01", name: "Jan" },
-        { num: 2, ym: "2025-02", name: "Feb" },
-        { num: 3, ym: "2025-03", name: "Mar" },
-        { num: 4, ym: "2025-04", name: "Apr" },
-        { num: 5, ym: "2025-05", name: "May" },
-        { num: 6, ym: "2025-06", name: "Jun" },
-        { num: 7, ym: "2025-07", name: "Jul" },
-        { num: 8, ym: "2025-08", name: "Aug" },
-        { num: 9, ym: "2025-09", name: "Sep" },
-        { num: 10, ym: "2025-10", name: "Oct" },
-        { num: 11, ym: "2025-11", name: "Nov" },
-        { num: 12, ym: "2025-12", name: "Dec" }
-      ];
+      // Dynamically derive available Years & Months from DATA.daily so new patient dates appear automatically
+      const YEARS = [...new Set(DATA.daily.map(r => r.ym.slice(0, 4)))].sort();
+      const ALL_MONTHS = [];
+      const seenYm = new Set();
+      DATA.daily.forEach(r => {
+        if (!seenYm.has(r.ym)) {
+          seenYm.add(r.ym);
+          ALL_MONTHS.push({ num: r.m, ym: r.ym, year: r.ym.slice(0, 4), name: r.mn });
+        }
+      });
+      ALL_MONTHS.sort((a, b) => a.ym.localeCompare(b.ym));
 
+      const yearSelect = document.getElementById("yearSelect");
       const deptSelect = document.getElementById("deptSelect");
       const monthSelect = document.getElementById("monthSelect");
       const admTypeSelect = document.getElementById("admTypeSelect");
       const resetBtn = document.getElementById("resetBtn");
       const scopeTag = document.getElementById("scopeTag");
       const tooltip = document.getElementById("tooltip");
+
+      function populateYearAndMonthSelectors() {
+        yearSelect.innerHTML = `<option value="ALL">All Years (${YEARS.join("–")})</option>`;
+        YEARS.forEach(y => {
+          const opt = document.createElement("option");
+          opt.value = y;
+          opt.textContent = `FY ${y}`;
+          yearSelect.appendChild(opt);
+        });
+        yearSelect.value = state.year;
+
+        const visibleMonths = ALL_MONTHS.filter(m => state.year === "ALL" || m.year === state.year);
+        monthSelect.innerHTML = `<option value="ALL">All Months (${visibleMonths.length})</option>`;
+        visibleMonths.forEach(m => {
+          const opt = document.createElement("option");
+          opt.value = m.ym;
+          opt.textContent = `${m.name} ${m.year}`;
+          monthSelect.appendChild(opt);
+        });
+        if (state.month !== "ALL" && !visibleMonths.some(m => m.ym === state.month)) {
+          state.month = "ALL";
+        }
+        monthSelect.value = state.month;
+      }
 
       // Populate slicers
       DATA.departments.forEach(d => {
@@ -810,12 +833,7 @@
         opt.textContent = `${d.department_name} (${d.licensed_beds} beds)`;
         deptSelect.appendChild(opt);
       });
-      MONTHS.forEach(m => {
-        const opt = document.createElement("option");
-        opt.value = m.ym;
-        opt.textContent = `${m.name} 2025`;
-        monthSelect.appendChild(opt);
-      });
+      populateYearAndMonthSelectors();
 
       const dqFilterSelect = document.getElementById("dqFilterSelect");
       const uniqueFlags = [...new Set(DATA.verification_20.map(r => r.flag))];
@@ -836,16 +854,18 @@
         });
       });
 
+      yearSelect.addEventListener("change", () => { state.year = yearSelect.value; populateYearAndMonthSelectors(); render(); });
       deptSelect.addEventListener("change", () => { state.dept = deptSelect.value; render(); });
       monthSelect.addEventListener("change", () => { state.month = monthSelect.value; render(); });
       admTypeSelect.addEventListener("change", () => { state.admType = admTypeSelect.value; render(); });
       dqFilterSelect.addEventListener("change", () => { state.dqFilter = dqFilterSelect.value; renderDQTab(); });
       resetBtn.addEventListener("click", () => {
+        state.year = "ALL";
         state.dept = "ALL";
         state.month = "ALL";
         state.admType = "ALL";
+        populateYearAndMonthSelectors();
         deptSelect.value = "ALL";
-        monthSelect.value = "ALL";
         admTypeSelect.value = "ALL";
         render();
       });
@@ -885,23 +905,30 @@
           .map(x => ({ ...x, pct: x.beds > 0 ? +(x.occ * 100 / x.beds).toFixed(2) : 0 }));
       }
 
+      function getScopedMonths() {
+        return ALL_MONTHS.filter(m => state.year === "ALL" || m.year === state.year);
+      }
+
       function render() {
         // Scope badge
+        const yearLbl = state.year === "ALL" ? `All Years (${YEARS.join("–")})` : `FY ${state.year}`;
         const deptLbl = state.dept === "ALL" ? "All Departments" : state.dept;
-        const monthObj = MONTHS.find(m => m.ym === state.month);
-        const monthLbl = monthObj ? `${monthObj.name} 2025` : "Full Year 2025";
+        const monthObj = ALL_MONTHS.find(m => m.ym === state.month);
+        const monthLbl = monthObj ? `${monthObj.name} ${monthObj.year}` : "All Months";
         const typeLbl = state.admType === "ALL" ? "" : ` • ${state.admType}`;
-        scopeTag.textContent = `Scope: ${deptLbl} • ${monthLbl}${typeLbl}`;
+        scopeTag.textContent = `Scope: ${yearLbl} • ${deptLbl} • ${monthLbl}${typeLbl}`;
 
-        // Filter daily census (Dept + Month)
+        // Filter daily census (Year + Dept + Month)
         const dailyFiltered = DATA.daily.filter(r =>
+          (state.year === "ALL" || r.ym.startsWith(state.year)) &&
           (state.dept === "ALL" || r.dept === state.dept) &&
           (state.month === "ALL" || r.ym === state.month)
         );
         const dailySeries = aggregateDaily(dailyFiltered);
 
-        // Filter admission cubes (Dept + Month + AdmType)
+        // Filter admission cubes (Year + Dept + Month + AdmType)
         const admFiltered = DATA.adm_cubes.filter(r =>
+          (state.year === "ALL" || r.ym.startsWith(state.year)) &&
           (state.dept === "ALL" || r.dept === state.dept) &&
           (state.month === "ALL" || r.ym === state.month) &&
           (state.admType === "ALL" || r.at === state.admType)
@@ -1010,7 +1037,7 @@
               }
             });
           } else {
-            MONTHS.forEach(m => {
+            getScopedMonths().forEach(m => {
               const idx = series.findIndex(d => d.ym === m.ym);
               if (idx >= 0) {
                 html += `<text x="${xScale(idx) + 12}" y="${H - 10}" text-anchor="start" font-size="10.5" fill="#64748b">${m.name}</text>`;
@@ -1021,10 +1048,10 @@
 
         svg.innerHTML = html;
         const titleEl = document.getElementById("dailyChartTitle");
-        const mObj = MONTHS.find(m => m.ym === state.month);
+        const mObj = ALL_MONTHS.find(m => m.ym === state.month);
         titleEl.textContent = mObj
-          ? `Daily Bed Occupancy % — ${mObj.name} 2025 Drill-Down`
-          : "Daily Bed Occupancy % (2025) & Peak-Load Thresholds";
+          ? `Bed Occupancy Trends — ${mObj.name} ${mObj.year} Drill-Down`
+          : `Bed Occupancy Trends (Snapshot: ${DATA.snapshot_date})`;
 
         svg.querySelectorAll(".daily-hit").forEach(el => {
           const idx = Number(el.dataset.idx);
@@ -1047,6 +1074,7 @@
         const rows = DATA.departments.map(dept => {
           const dDaily = DATA.daily.filter(r =>
             r.dept === dept.department_name &&
+            (state.year === "ALL" || r.ym.startsWith(state.year)) &&
             (state.month === "ALL" || r.ym === state.month)
           );
           let occ = 0, beds = 0;
@@ -1055,6 +1083,7 @@
 
           const dAdm = DATA.adm_cubes.filter(r =>
             r.dept === dept.department_name &&
+            (state.year === "ALL" || r.ym.startsWith(state.year)) &&
             (state.month === "ALL" || r.ym === state.month) &&
             (state.admType === "ALL" || r.at === state.admType) &&
             r.st === "DISCHARGED"
@@ -1101,6 +1130,7 @@
         const rows = DATA.departments.map(dept => {
           const dAdm = DATA.adm_cubes.filter(r =>
             r.dept === dept.department_name &&
+            (state.year === "ALL" || r.ym.startsWith(state.year)) &&
             (state.month === "ALL" || r.ym === state.month) &&
             (state.admType === "ALL" || r.at === state.admType)
           );
@@ -1153,7 +1183,7 @@
           </div>
           <div style="padding:10px 12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;">
             <div style="font-size:0.74rem;font-weight:700;color:#64748b;text-transform:uppercase;">Monthly Comparison</div>
-            <div style="margin-top:3px;">Peak month: <strong>${peakMonth.name} 2025</strong> (${peakMonth.pct.toFixed(2)}% occ, ${fmtInt(peakMonth.adm)} admits) vs. lowest: <strong>${lowMonth.name} 2025</strong> (${lowMonth.pct.toFixed(2)}% occ, ${fmtInt(lowMonth.adm)} admits).</div>
+            <div style="margin-top:3px;">Peak month: <strong>${peakMonth.name} ${peakMonth.year}</strong> (${peakMonth.pct.toFixed(2)}% occ, ${fmtInt(peakMonth.adm)} admits) vs. lowest: <strong>${lowMonth.name} ${lowMonth.year}</strong> (${lowMonth.pct.toFixed(2)}% occ, ${fmtInt(lowMonth.adm)} admits).</div>
           </div>
           <div style="padding:10px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;">
             <div style="font-size:0.74rem;font-weight:700;color:#b91c1c;text-transform:uppercase;">Single Highest Peak-Load Day</div>
@@ -1173,7 +1203,8 @@
         const plotW = W - pad.left - pad.right;
         const plotH = H - pad.top - pad.bottom;
 
-        const mStats = MONTHS.map(m => {
+        const scopedMonths = getScopedMonths();
+        const mStats = scopedMonths.map(m => {
           const dRows = DATA.daily.filter(r => r.ym === m.ym && (state.dept === "ALL" || r.dept === state.dept));
           let occ = 0, beds = 0, adm = 0;
           dRows.forEach(r => { occ += r.occ; beds += r.beds; });
@@ -1190,7 +1221,7 @@
 
         const maxAdm = Math.max(10, ...mStats.map(m => m.adm)) * 1.15;
         const minPct = 45, maxPct = 100;
-        const barSlot = plotW / 12;
+        const barSlot = plotW / Math.max(1, mStats.length);
         const barW = barSlot * 0.62;
         const yAdm = v => pad.top + plotH - (v / maxAdm) * plotH;
         const yPct = v => pad.top + plotH - ((Math.min(maxPct, Math.max(minPct, v)) - minPct) / (maxPct - minPct)) * plotH;
@@ -1236,7 +1267,7 @@
           const m = mStats[i];
           bar.addEventListener("mousemove", evt => {
             showTooltip(evt, `
-              <strong>${m.name} 2025</strong> (click to drill down)<br/>
+              <strong>${m.name} ${m.year}</strong> (click to drill down)<br/>
               Admissions: <strong>${fmtInt(m.adm)}</strong><br/>
               Bed Occupancy: <strong>${m.pct.toFixed(2)}%</strong>
             `);
@@ -1286,7 +1317,7 @@
                   <td>${idx + 1}</td>
                   <td><code>${d.d}</code></td>
                   <td>${d.dn}</td>
-                  <td>${d.mn} 2025</td>
+                  <td>${d.mn} ${d.ym.slice(0, 4)}</td>
                   <td class="num">${d.occ}</td>
                   <td class="num">${d.beds}</td>
                   <td class="num"><strong>${d.pct.toFixed(2)}%</strong></td>
@@ -1317,11 +1348,12 @@
 
       function renderHeatmap() {
         const tbl = document.getElementById("heatmapTable");
-        let html = `<thead><tr><th>Department</th>${MONTHS.map(m => `<th>${m.name}</th>`).join("")}<th>Annual</th></tr></thead><tbody>`;
+        const scopedMonths = getScopedMonths();
+        let html = `<thead><tr><th>Department</th>${scopedMonths.map(m => `<th>${m.name}</th>`).join("")}<th>Period</th></tr></thead><tbody>`;
         DATA.departments.forEach(dept => {
           html += `<tr><td>${dept.department_name}</td>`;
           let yrOcc = 0, yrBeds = 0;
-          MONTHS.forEach(m => {
+          scopedMonths.forEach(m => {
             const rows = DATA.daily.filter(r => r.dept === dept.department_name && r.ym === m.ym);
             let occ = 0, beds = 0;
             rows.forEach(r => { occ += r.occ; beds += r.beds; });

@@ -10,6 +10,7 @@ dashboard_data.js, and writes data_quality_report.md & insights_summary.md.
 
 from __future__ import annotations
 
+import argparse
 import json
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -22,8 +23,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 
-SNAPSHOT_DATE = date(2025, 12, 31)
-START_DATE = date(2025, 1, 1)
+DEFAULT_SNAPSHOT_DATE = date(2025, 12, 31)
 ACTIVE_LOOKBACK_DAYS = 45  # Missing discharge within 45d of snapshot with Active status = open stay
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -59,10 +59,10 @@ def age_to_group(age: int) -> str:
     return "65+"
 
 
-def build_dim_date() -> pd.DataFrame:
+def build_dim_date(start_date: date, snapshot_date: date) -> pd.DataFrame:
     rows = []
-    cur = START_DATE
-    while cur <= SNAPSHOT_DATE:
+    cur = start_date
+    while cur <= snapshot_date:
         rows.append(
             {
                 "date_key": int(cur.strftime("%Y%m%d")),
@@ -81,7 +81,7 @@ def build_dim_date() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def run_pipeline() -> dict:
+def run_pipeline(snapshot_override: date | None = None) -> dict:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     DASHBOARD_DIR.mkdir(parents=True, exist_ok=True)
@@ -120,9 +120,14 @@ def run_pipeline() -> dict:
     df["discharge_status_raw"] = df["discharge_status"].str.strip()
     df["insurance_type"] = df["insurance_type"].str.strip()
 
-    # 3. Parse mixed dates
+    # 3. Parse mixed dates & compute dynamic date window
     df["adm_date_obj"] = df["admission_date"].apply(parse_mixed_date)
     df["dis_date_obj"] = df["discharge_date"].apply(parse_mixed_date)
+
+    start_date: date = min(df["adm_date_obj"])
+    valid_dis_dates = [d for d in df["dis_date_obj"] if d is not None]
+    max_data_date: date = max(list(df["adm_date_obj"]) + valid_dis_dates)
+    snapshot_date: date = snapshot_override if snapshot_override is not None else max(DEFAULT_SNAPSHOT_DATE, max_data_date)
 
     # Track mixed-format date count for audit report
     iso_adm = df["admission_date"].str.match(r"^\d{4}-\d{2}-\d{2}$").sum()
@@ -141,13 +146,13 @@ def run_pipeline() -> dict:
         r["is_valid_for_metrics"] = 1
 
         if dis_d is None:
-            days_open = (SNAPSHOT_DATE - adm_d).days
+            days_open = (snapshot_date - adm_d).days
             if status_raw.lower() == "active" or days_open <= ACTIVE_LOOKBACK_DAYS:
                 r["stay_status"] = "ACTIVE"
-                r["eff_dis_obj"] = SNAPSHOT_DATE
+                r["eff_dis_obj"] = snapshot_date
                 r["los_days"] = None
-                r["censored_los_days"] = days_open
-                r["bed_days_consumed"] = days_open + 1  # Occupies bed through snapshot inclusive
+                r["censored_los_days"] = max(0, days_open)
+                r["bed_days_consumed"] = max(1, days_open + 1)  # Occupies bed through snapshot inclusive
                 r["dq_flag"] = "ACTIVE_OPEN_STAY"
             else:
                 r["stay_status"] = "EXCLUDED"
@@ -246,7 +251,7 @@ def run_pipeline() -> dict:
     clean_df = clean_df.sort_values(["adm_date_obj", "admission_id"]).reset_index(drop=True)
 
     # 6. Build Star Schema tables
-    dim_date_df = build_dim_date()
+    dim_date_df = build_dim_date(start_date, snapshot_date)
 
     dim_dept_df = dept_df.copy()
 
@@ -284,7 +289,8 @@ def run_pipeline() -> dict:
     )
 
     # 7. Build Daily Bed Census (FACT_DAILY_OCCUPANCY)
-    all_dates = [START_DATE + timedelta(days=i) for i in range(365)]
+    num_days = (snapshot_date - start_date).days + 1
+    all_dates = [start_date + timedelta(days=i) for i in range(num_days)]
     dept_ids = dept_df["department_id"].tolist()
     dept_beds_map = dict(zip(dept_df["department_id"], dept_df["licensed_beds"]))
     dept_thresh_map = dict(zip(dept_df["department_id"], dept_df["high_load_threshold_pct"]))
@@ -300,23 +306,26 @@ def run_pipeline() -> dict:
         did = r["department_id"]
         adm_d: date = r["adm_date_obj"]
         eff_dis: date = r["eff_dis_obj"]
-        adm_counts[(adm_d, did)] += 1
+        if start_date <= adm_d <= snapshot_date:
+            adm_counts[(adm_d, did)] += 1
 
         if r["stay_status"] == "DISCHARGED":
-            dis_counts[(eff_dis, did)] += 1
+            if start_date <= eff_dis <= snapshot_date:
+                dis_counts[(eff_dis, did)] += 1
             if r["is_same_day_discharge"] == 1:
-                sameday_counts[(adm_d, did)] += 1
-                occ_counts[(adm_d, did)] += 1
+                if start_date <= adm_d <= snapshot_date:
+                    sameday_counts[(adm_d, did)] += 1
+                    occ_counts[(adm_d, did)] += 1
             else:
                 cur = adm_d
                 while cur < eff_dis:
-                    if START_DATE <= cur <= SNAPSHOT_DATE:
+                    if start_date <= cur <= snapshot_date:
                         occ_counts[(cur, did)] += 1
                     cur += timedelta(days=1)
         elif r["stay_status"] == "ACTIVE":
             cur = adm_d
-            while cur <= SNAPSHOT_DATE:
-                if START_DATE <= cur <= SNAPSHOT_DATE:
+            while cur <= snapshot_date:
+                if start_date <= cur <= snapshot_date:
                     occ_counts[(cur, did)] += 1
                 cur += timedelta(days=1)
 
@@ -382,12 +391,21 @@ def run_pipeline() -> dict:
             return ""
         return str(int(float(v)))
 
+    # If snapshot_date advances beyond 2025-12-31, active open verification stays accumulate days up to snapshot_date
+    def dynamic_expected_bed_days(row: pd.Series) -> str:
+        if row["expected_stay_status"] == "ACTIVE" and row["stay_status"] == "ACTIVE":
+            adm_d = parse_mixed_date(row["admission_date"])
+            if adm_d is not None:
+                return str(max(1, (snapshot_date - adm_d).days + 1))
+        return str(row["expected_bed_days_consumed"])
+
+    merged_v["expected_bed_days_dynamic"] = merged_v.apply(dynamic_expected_bed_days, axis=1)
     merged_v["actual_los_str"] = merged_v["los_days"].apply(fmt_num)
     merged_v["actual_bed_days_str"] = merged_v["bed_days_consumed"].apply(fmt_num)
     merged_v["verification_passed"] = (
         (merged_v["expected_stay_status"] == merged_v["stay_status"])
         & (merged_v["expected_los_days"] == merged_v["actual_los_str"])
-        & (merged_v["expected_bed_days_consumed"] == merged_v["actual_bed_days_str"])
+        & (merged_v["expected_bed_days_dynamic"] == merged_v["actual_bed_days_str"])
         & (merged_v["expected_dq_flag"] == merged_v["dq_flag"])
     )
     merged_v.to_csv(PROCESSED_DIR / "manual_verification_20_patients.csv", index=False)
@@ -473,6 +491,9 @@ def run_pipeline() -> dict:
     # 11. Write Data Quality Report & Insights Summary
     dq_counts = fact_adm_df["dq_flag"].value_counts().to_dict()
     metrics = {
+        "start_date": start_date.strftime("%Y-%m-%d"),
+        "snapshot_date": snapshot_date.strftime("%Y-%m-%d"),
+        "total_calendar_days": num_days,
         "raw_records": raw_row_count,
         "exact_duplicates_removed": exact_dup_count,
         "deduplicated_records": len(fact_adm_df),
@@ -832,7 +853,8 @@ def export_dashboard_js(
     ]
 
     payload = {
-        "snapshot_date": SNAPSHOT_DATE.strftime("%Y-%m-%d"),
+        "start_date": metrics["start_date"],
+        "snapshot_date": metrics["snapshot_date"],
         "departments": dim_dept_df.to_dict("records"),
         "dq_summary": {
             "raw_records": metrics["raw_records"],
@@ -854,4 +876,14 @@ def export_dashboard_js(
 
 
 if __name__ == "__main__":
-    run_pipeline()
+    parser = argparse.ArgumentParser(description="Clean hospital admissions and build Star Schema & dashboard data.")
+    parser.add_argument(
+        "--snapshot-date",
+        default=None,
+        help="Optional reporting snapshot date (YYYY-MM-DD or 'today'). Defaults to max(2025-12-31, latest date in CSV).",
+    )
+    args = parser.parse_args()
+    snap_arg: date | None = None
+    if args.snapshot_date:
+        snap_arg = date.today() if args.snapshot_date.lower() == "today" else date.fromisoformat(args.snapshot_date)
+    run_pipeline(snapshot_override=snap_arg)
