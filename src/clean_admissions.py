@@ -295,37 +295,64 @@ def run_pipeline(snapshot_override: date | None = None) -> dict:
     dept_thresh_map = dict(zip(dept_df["department_id"], dept_df["high_load_threshold_pct"]))
 
     occ_counts: dict[tuple[date, str], int] = {(d, did): 0 for d in all_dates for did in dept_ids}
+    occ_f_counts: dict[tuple[date, str], int] = {(d, did): 0 for d in all_dates for did in dept_ids}
+    occ_m_counts: dict[tuple[date, str], int] = {(d, did): 0 for d in all_dates for did in dept_ids}
     adm_counts: dict[tuple[date, str], int] = {(d, did): 0 for d in all_dates for did in dept_ids}
+    adm_f_counts: dict[tuple[date, str], int] = {(d, did): 0 for d in all_dates for did in dept_ids}
+    adm_m_counts: dict[tuple[date, str], int] = {(d, did): 0 for d in all_dates for did in dept_ids}
     dis_counts: dict[tuple[date, str], int] = {(d, did): 0 for d in all_dates for did in dept_ids}
+    dis_f_counts: dict[tuple[date, str], int] = {(d, did): 0 for d in all_dates for did in dept_ids}
+    dis_m_counts: dict[tuple[date, str], int] = {(d, did): 0 for d in all_dates for did in dept_ids}
     sameday_counts: dict[tuple[date, str], int] = {(d, did): 0 for d in all_dates for did in dept_ids}
 
     for r in records:
         if r["is_valid_for_metrics"] != 1:
             continue
         did = r["department_id"]
+        gender = r["patient_gender"]
         adm_d: date = r["adm_date_obj"]
         eff_dis: date = r["eff_dis_obj"]
         if start_date <= adm_d <= snapshot_date:
             adm_counts[(adm_d, did)] += 1
+            if gender == "F":
+                adm_f_counts[(adm_d, did)] += 1
+            elif gender == "M":
+                adm_m_counts[(adm_d, did)] += 1
 
         if r["stay_status"] == "DISCHARGED":
             if start_date <= eff_dis <= snapshot_date:
                 dis_counts[(eff_dis, did)] += 1
+                if gender == "F":
+                    dis_f_counts[(eff_dis, did)] += 1
+                elif gender == "M":
+                    dis_m_counts[(eff_dis, did)] += 1
             if r["is_same_day_discharge"] == 1:
                 if start_date <= adm_d <= snapshot_date:
                     sameday_counts[(adm_d, did)] += 1
                     occ_counts[(adm_d, did)] += 1
+                    if gender == "F":
+                        occ_f_counts[(adm_d, did)] += 1
+                    elif gender == "M":
+                        occ_m_counts[(adm_d, did)] += 1
             else:
                 cur = adm_d
                 while cur < eff_dis:
                     if start_date <= cur <= snapshot_date:
                         occ_counts[(cur, did)] += 1
+                        if gender == "F":
+                            occ_f_counts[(cur, did)] += 1
+                        elif gender == "M":
+                            occ_m_counts[(cur, did)] += 1
                     cur += timedelta(days=1)
         elif r["stay_status"] == "ACTIVE":
             cur = adm_d
             while cur <= snapshot_date:
                 if start_date <= cur <= snapshot_date:
                     occ_counts[(cur, did)] += 1
+                    if gender == "F":
+                        occ_f_counts[(cur, did)] += 1
+                    elif gender == "M":
+                        occ_m_counts[(cur, did)] += 1
                 cur += timedelta(days=1)
 
     daily_rows = []
@@ -352,6 +379,18 @@ def run_pipeline(snapshot_override: date | None = None) -> dict:
                 }
             )
     fact_daily_df = pd.DataFrame(daily_rows)
+    gender_daily_extra = {
+        (d.strftime("%Y-%m-%d"), did): {
+            "occf": occ_f_counts[(d, did)],
+            "occm": occ_m_counts[(d, did)],
+            "admf": adm_f_counts[(d, did)],
+            "admm": adm_m_counts[(d, did)],
+            "disf": dis_f_counts[(d, did)],
+            "dism": dis_m_counts[(d, did)],
+        }
+        for d in all_dates
+        for did in dept_ids
+    }
 
     # Save Star Schema & flat cleaned CSVs
     dim_date_df.to_csv(PROCESSED_DIR / "dim_date.csv", index=False)
@@ -521,7 +560,7 @@ def run_pipeline(snapshot_override: date | None = None) -> dict:
     write_insights_summary(metrics, dept_summary, monthly_summary, top_peak_days)
 
     # 12. Export dashboard_data.js for zero-CORS offline HTML dashboard
-    export_dashboard_js(metrics, hosp_daily, fact_daily_df, dim_dept_df, dim_date_df, valid_adm, merged_v, dq_counts)
+    export_dashboard_js(metrics, hosp_daily, fact_daily_df, dim_dept_df, dim_date_df, dim_patient_df, valid_adm, merged_v, dq_counts, gender_daily_extra)
 
     print(f"Pipeline completed cleanly: {len(valid_adm)} valid admissions | ALOS={overall_alos}d | Occupancy={overall_occupancy_pct}% | Peak-load days (>=85%)={high_load_days_count}")
     print(f"Manual 20-patient verification: {metrics['manual_verification_cases_passed']}/{metrics['manual_verification_cases_total']} rows PASSED")
@@ -752,46 +791,60 @@ def export_dashboard_js(
     fact_daily_df: pd.DataFrame,
     dim_dept_df: pd.DataFrame,
     dim_date_df: pd.DataFrame,
+    dim_patient_df: pd.DataFrame,
     valid_adm: pd.DataFrame,
     merged_v: pd.DataFrame,
     dq_counts: dict,
+    gender_daily_extra: dict,
 ) -> None:
     """Export compact pre-aggregated + filterable dataset for dashboard/index.html."""
-    # Daily occupancy by department + date (2,190 compact tuples -> tiny file, instant cross-filtering by Dept & Month!)
+    # Daily occupancy by department + date (compact tuples with gender splits for instant cross-filtering!)
     daily_merged = fact_daily_df.merge(
         dim_date_df[["date_key", "year_month", "month_num", "month_name", "day_name"]],
         on="date_key",
         how="left",
     ).merge(dim_dept_df[["department_id", "department_name"]], on="department_id", how="left")
 
-    daily_records = [
-        {
-            "d": r.full_date,
-            "ym": r.year_month,
-            "m": int(r.month_num),
-            "mn": r.month_name,
-            "dn": r.day_name,
-            "did": r.department_id,
-            "dept": r.department_name,
-            "occ": int(r.occupied_beds),
-            "beds": int(r.licensed_beds),
-            "adm": int(r.admissions_count),
-            "dis": int(r.discharges_count),
-            "sd": int(r.same_day_count),
-        }
-        for r in daily_merged.itertuples(index=False)
-    ]
+    daily_records = []
+    for r in daily_merged.itertuples(index=False):
+        gx = gender_daily_extra[(r.full_date, r.department_id)]
+        daily_records.append(
+            {
+                "d": r.full_date,
+                "ym": r.year_month,
+                "m": int(r.month_num),
+                "mn": r.month_name,
+                "dn": r.day_name,
+                "did": r.department_id,
+                "dept": r.department_name,
+                "occ": int(r.occupied_beds),
+                "occf": int(gx["occf"]),
+                "occm": int(gx["occm"]),
+                "beds": int(r.licensed_beds),
+                "adm": int(r.admissions_count),
+                "admf": int(gx["admf"]),
+                "admm": int(gx["admm"]),
+                "dis": int(r.discharges_count),
+                "disf": int(gx["disf"]),
+                "dism": int(gx["dism"]),
+                "sd": int(r.same_day_count),
+            }
+        )
 
-    # Department x Month x AdmissionType aggregate for exact ALOS & admission slicing!
-    adm_enriched = valid_adm.merge(
-        dim_date_df[["date_key", "year_month", "month_num", "month_name"]],
-        left_on="admission_date_key",
-        right_on="date_key",
-        how="left",
-    ).merge(dim_dept_df[["department_id", "department_name"]], on="department_id", how="left")
+    # Department x Month x AdmissionType x Gender aggregate for exact ALOS & admission slicing!
+    adm_enriched = (
+        valid_adm.merge(
+            dim_date_df[["date_key", "year_month", "month_num", "month_name"]],
+            left_on="admission_date_key",
+            right_on="date_key",
+            how="left",
+        )
+        .merge(dim_dept_df[["department_id", "department_name"]], on="department_id", how="left")
+        .merge(dim_patient_df[["patient_id", "gender"]], on="patient_id", how="left")
+    )
 
     adm_grouped = (
-        adm_enriched.groupby(["year_month", "month_num", "month_name", "department_id", "department_name", "admission_type", "stay_status"], as_index=False)
+        adm_enriched.groupby(["year_month", "month_num", "month_name", "department_id", "department_name", "admission_type", "gender", "stay_status"], as_index=False)
         .agg(
             stays=("admission_id", "count"),
             los_sum=("los_days", lambda s: float(s.dropna().sum())),
@@ -807,6 +860,7 @@ def export_dashboard_js(
             "did": r.department_id,
             "dept": r.department_name,
             "at": r.admission_type,
+            "g": r.gender,
             "st": r.stay_status,
             "n": int(r.stays),
             "los": round(float(r.los_sum), 2),

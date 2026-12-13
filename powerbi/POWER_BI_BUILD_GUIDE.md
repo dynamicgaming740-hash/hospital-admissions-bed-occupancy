@@ -43,6 +43,7 @@ In **Model View**, verify the following **Single-Direction (`1 -> *`)** relation
   - `DIM_DATE[year_num]` (Year slicer)
   - `DIM_DEPARTMENT[department_name]` (Department dropdown / tile slicer)
   - `DIM_DATE[month_name]` (Month tile slicer)
+  - `DIM_PATIENT[gender]` (Gender slicer: `F` / `M`)
 - **Top Section — KPI Cards:** `Total Valid Admissions` (`12,116`), `Discharged Stays` (`11,975`), `ALOS (Days)` (`3.75`), `Bed Occupancy %` (`76.22%`), `Peak-Load Days (>=85%)` (`69`).
 - **Middle Section — Charts (with Drill-Down):**
   1. **Monthly Admission Trends & Bed Occupancy %** (Line & Clustered Column Chart: `DIM_DATE[month_name]` vs `Total Valid Admissions` + `Bed Occupancy %`)

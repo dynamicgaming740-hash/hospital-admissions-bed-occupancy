@@ -583,6 +583,14 @@
             <option value="Urgent">Urgent</option>
           </select>
         </div>
+        <div class="slicer-group">
+          <label for="genderSelect">Gender</label>
+          <select id="genderSelect">
+            <option value="ALL">All</option>
+            <option value="F">Female (F)</option>
+            <option value="M">Male (M)</option>
+          </select>
+        </div>
       </div>
 
       <div class="reset-wrap">
@@ -957,6 +965,7 @@
         dept: "ALL",
         month: "ALL",
         admType: "ALL",
+        gender: "ALL",
         dqFilter: "ALL"
       };
 
@@ -976,6 +985,7 @@
       const deptSelect = document.getElementById("deptSelect");
       const monthSelect = document.getElementById("monthSelect");
       const admTypeSelect = document.getElementById("admTypeSelect");
+      const genderSelect = document.getElementById("genderSelect");
       const resetBtn = document.getElementById("resetBtn");
       const scopeTag = document.getElementById("scopeTag");
       const tooltip = document.getElementById("tooltip");
@@ -1048,15 +1058,18 @@
       deptSelect.addEventListener("change", () => { state.dept = deptSelect.value; render(); });
       monthSelect.addEventListener("change", () => { state.month = monthSelect.value; render(); });
       admTypeSelect.addEventListener("change", () => { state.admType = admTypeSelect.value; render(); });
+      genderSelect.addEventListener("change", () => { state.gender = genderSelect.value; render(); });
       dqFilterSelect.addEventListener("change", () => { state.dqFilter = dqFilterSelect.value; renderDQTab(); });
       resetBtn.addEventListener("click", () => {
         state.year = "ALL";
         state.dept = "ALL";
         state.month = "ALL";
         state.admType = "ALL";
+        state.gender = "ALL";
         populateYearAndMonthSelectors();
         deptSelect.value = "ALL";
         admTypeSelect.value = "ALL";
+        genderSelect.value = "ALL";
         render();
       });
 
@@ -1076,6 +1089,10 @@
       function fmtInt(n) { return Math.round(n).toLocaleString(); }
       function fmtPct(n) { return n.toFixed(2) + "%"; }
 
+      function getDailyOcc(r) { return state.gender === "F" ? r.occf : state.gender === "M" ? r.occm : r.occ; }
+      function getDailyAdm(r) { return state.gender === "F" ? r.admf : state.gender === "M" ? r.admm : r.adm; }
+      function getDailyDis(r) { return state.gender === "F" ? r.disf : state.gender === "M" ? r.dism : r.dis; }
+
       function aggregateDaily(dailyRows) {
         const map = new Map();
         dailyRows.forEach(r => {
@@ -1084,10 +1101,10 @@
             cur = { d: r.d, ym: r.ym, m: r.m, mn: r.mn, dn: r.dn, occ: 0, beds: 0, adm: 0, dis: 0, sd: 0 };
             map.set(r.d, cur);
           }
-          cur.occ += r.occ;
+          cur.occ += getDailyOcc(r);
           cur.beds += r.beds;
-          cur.adm += r.adm;
-          cur.dis += r.dis;
+          cur.adm += getDailyAdm(r);
+          cur.dis += getDailyDis(r);
           cur.sd += r.sd;
         });
         return [...map.values()]
@@ -1106,13 +1123,15 @@
         const monthObj = ALL_MONTHS.find(m => m.ym === state.month);
         const monthLbl = monthObj ? `${monthObj.name} ${monthObj.year}` : "All Months";
         const typeLbl = state.admType === "ALL" ? "" : ` • ${state.admType}`;
-        scopeTag.textContent = `Scope: ${yearLbl} • ${deptLbl} • ${monthLbl}${typeLbl}`;
+        const genderLbl = state.gender === "ALL" ? "" : ` • ${state.gender === "F" ? "Female" : "Male"}`;
+        scopeTag.textContent = `Scope: ${yearLbl} • ${deptLbl} • ${monthLbl}${typeLbl}${genderLbl}`;
 
         const activeFilterParts = [];
         if (state.year !== "ALL") activeFilterParts.push(`FY ${state.year}`);
         if (state.dept !== "ALL") activeFilterParts.push(state.dept);
         if (monthObj) activeFilterParts.push(`${monthObj.name} ${monthObj.year}`);
         if (state.admType !== "ALL") activeFilterParts.push(state.admType);
+        if (state.gender !== "ALL") activeFilterParts.push(state.gender === "F" ? "Female (F)" : "Male (M)");
         document.getElementById("sidebarFilterStatus").textContent =
           activeFilterParts.length ? activeFilterParts.join(", ") : "No filters applied";
 
@@ -1124,12 +1143,13 @@
         );
         const dailySeries = aggregateDaily(dailyFiltered);
 
-        // Filter admission cubes (Year + Dept + Month + AdmType)
+        // Filter admission cubes (Year + Dept + Month + AdmType + Gender)
         const admFiltered = DATA.adm_cubes.filter(r =>
           (state.year === "ALL" || r.ym.startsWith(state.year)) &&
           (state.dept === "ALL" || r.dept === state.dept) &&
           (state.month === "ALL" || r.ym === state.month) &&
-          (state.admType === "ALL" || r.at === state.admType)
+          (state.admType === "ALL" || r.at === state.admType) &&
+          (state.gender === "ALL" || r.g === state.gender)
         );
 
         let totalValidAdm = 0, dischargedCnt = 0, activeCnt = 0, losSum = 0, sameDayCnt = 0;
@@ -1276,7 +1296,7 @@
             (state.month === "ALL" || r.ym === state.month)
           );
           let occ = 0, beds = 0;
-          dDaily.forEach(r => { occ += r.occ; beds += r.beds; });
+          dDaily.forEach(r => { occ += getDailyOcc(r); beds += r.beds; });
           const pct = beds > 0 ? (occ * 100 / beds) : 0;
 
           const dAdm = DATA.adm_cubes.filter(r =>
@@ -1284,6 +1304,7 @@
             (state.year === "ALL" || r.ym.startsWith(state.year)) &&
             (state.month === "ALL" || r.ym === state.month) &&
             (state.admType === "ALL" || r.at === state.admType) &&
+            (state.gender === "ALL" || r.g === state.gender) &&
             r.st === "DISCHARGED"
           );
           let losSum = 0, dc = 0;
@@ -1330,7 +1351,8 @@
             r.dept === dept.department_name &&
             (state.year === "ALL" || r.ym.startsWith(state.year)) &&
             (state.month === "ALL" || r.ym === state.month) &&
-            (state.admType === "ALL" || r.at === state.admType)
+            (state.admType === "ALL" || r.at === state.admType) &&
+            (state.gender === "ALL" || r.g === state.gender)
           );
           let stays = 0, losSum = 0, dc = 0;
           dAdm.forEach(r => {
@@ -1405,12 +1427,13 @@
         const mStats = scopedMonths.map(m => {
           const dRows = DATA.daily.filter(r => r.ym === m.ym && (state.dept === "ALL" || r.dept === state.dept));
           let occ = 0, beds = 0, adm = 0;
-          dRows.forEach(r => { occ += r.occ; beds += r.beds; });
+          dRows.forEach(r => { occ += getDailyOcc(r); beds += r.beds; });
 
           const aRows = DATA.adm_cubes.filter(r =>
             r.ym === m.ym &&
             (state.dept === "ALL" || r.dept === state.dept) &&
-            (state.admType === "ALL" || r.at === state.admType)
+            (state.admType === "ALL" || r.at === state.admType) &&
+            (state.gender === "ALL" || r.g === state.gender)
           );
           aRows.forEach(r => { adm += r.n; });
           const pct = beds > 0 ? +(occ * 100 / beds).toFixed(2) : 0;
@@ -1554,7 +1577,7 @@
           scopedMonths.forEach(m => {
             const rows = DATA.daily.filter(r => r.dept === dept.department_name && r.ym === m.ym);
             let occ = 0, beds = 0;
-            rows.forEach(r => { occ += r.occ; beds += r.beds; });
+            rows.forEach(r => { occ += getDailyOcc(r); beds += r.beds; });
             yrOcc += occ; yrBeds += beds;
             const pct = beds > 0 ? (occ * 100 / beds) : 0;
             let bg = "#e0f2fe", fg = "#0369a1";
