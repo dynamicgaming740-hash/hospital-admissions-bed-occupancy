@@ -106,9 +106,10 @@ python src/update_patient_record.py discharge --admission ADM-10001 --dis-date 2
 python src/update_patient_record.py refresh --snapshot-date today
 ```
 
-### 4. Oracle Database & Power BI Setup
-1. **Oracle SQL:** Run `sql/oracle/01_ddl_star_schema.sql`, `02_load_data.sql` (plus `sqlldr` with `sql/oracle/sqlldr_controls/*.ctl`), `03_views_occupancy.sql`, and `04_kpi_queries.sql`.
-2. **Power BI (`.pbix`):** Follow `powerbi/POWER_BI_BUILD_GUIDE.md` using `powerbi/power_query_m.pq`, `powerbi/dax_measures.dax`, and `powerbi/hospital_theme.json`.
+### 4. Oracle Database, Power BI & Submission Checklist
+1. **Oracle SQL:** Follow [`sql/oracle/ORACLE_EXECUTION_GUIDE.md`](sql/oracle/ORACLE_EXECUTION_GUIDE.md) to run `01_ddl_star_schema.sql`, `02_load_data.sql`, SQL*Loader `.ctl` imports, `03_views_occupancy.sql`, `04_kpi_queries.sql`, and parity checks.
+2. **Power BI (`.pbix`):** Follow [`powerbi/POWER_BI_BUILD_GUIDE.md`](powerbi/POWER_BI_BUILD_GUIDE.md) using `powerbi/power_query_m.pq`, `powerbi/dax_measures.dax`, and `powerbi/hospital_theme.json`.
+3. **Final Verification:** Review [`docs/SUBMISSION_CHECKLIST.md`](docs/SUBMISSION_CHECKLIST.md) before submitting.
 
 ## Findings
 

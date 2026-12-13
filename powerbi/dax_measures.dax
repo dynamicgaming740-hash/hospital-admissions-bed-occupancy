@@ -57,6 +57,13 @@ CALCULATE(
 Same-Day Discharge Rate % =
 DIVIDE([Same-Day Discharges], [Discharged Stays], 0)
 
+-- Episode-level bed days (use this for Department -> Diagnosis drill-down visuals)
+Total Bed-Days Consumed =
+CALCULATE(
+    SUM(FACT_ADMISSIONS[bed_days_consumed]),
+    FACT_ADMISSIONS[is_valid_for_metrics] = 1
+)
+
 -- 3. Bed Occupancy % & Capacity Measures (FACT_DAILY_OCCUPANCY)
 Occupied Bed-Days =
 SUM(FACT_DAILY_OCCUPANCY[occupied_beds])

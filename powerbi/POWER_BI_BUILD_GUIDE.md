@@ -1,25 +1,36 @@
 # Power BI Desktop Build Guide (`.pbix`)
 
-Follow these steps to assemble the **Hospital Admissions & Bed Occupancy Dashboard** in **Power BI Desktop** using the pre-cleaned Star Schema tables, theme, and DAX measures in this folder.
+Step-by-step instructions to build `powerbi/Hospital_Admissions_Occupancy.pbix` from the cleaned Star Schema tables in `data/processed/` (or from Oracle Database views in `sql/oracle/`).
 
 ---
 
-## Step 1: Load the Star Schema Data
-1. Open **Power BI Desktop**.
-2. Click **Get Data -> Text/CSV** (or connect directly to your **Oracle Database** tables created via `sql/oracle/`).
-3. Load all 5 processed CSV files from `data/processed/`:
-   - `dim_date.csv` -> rename query to `DIM_DATE`
-   - `dim_department.csv` -> rename query to `DIM_DEPARTMENT`
-   - `dim_patient.csv` -> rename query to `DIM_PATIENT`
-   - `fact_admissions.csv` -> rename query to `FACT_ADMISSIONS`
-   - `fact_daily_occupancy.csv` -> rename query to `FACT_DAILY_OCCUPANCY`
-   *(Tip: You can also paste the typed M queries from `powerbi/power_query_m.pq` into Power Query's Advanced Editor.)*
-4. Click **Close & Apply**.
+## 1. Load Data in Power BI Desktop
 
-## Step 2: Configure the Star Schema Model Relationships
-In **Model View**, verify the following **Single-Direction (`1 -> *`)** relationships:
+### Option A: Load from `data/processed/*.csv` (Recommended for Local Build)
+1. Open **Power BI Desktop** → **Home → Transform data** (opens Power Query Editor).
+2. Create a Text Parameter named `ProjectRootPath`:
+   - **Manage Parameters → New Parameter**
+   - Name: `ProjectRootPath`, Type: `Text`, Current Value: `C:\Users\dynam\.gemini\antigravity\scratch\hospital-admissions-bed-occupancy\data\processed\` *(include the trailing `\`)*.
+3. Create 5 Blank Queries (`New Source → Blank Query → Advanced Editor`) and paste each block from [power_query_m.pq](power_query_m.pq), naming them:
+   - `DIM_DATE`
+   - `DIM_DEPARTMENT`
+   - `DIM_PATIENT`
+   - `FACT_ADMISSIONS`
+   - `FACT_DAILY_OCCUPANCY`
+4. Verify in Power Query that `admission_date`, `discharge_date`, `effective_discharge_date`, and `full_date` have `Date` type (`YYYY-MM-DD`), and `los_days` / `occupied_beds` / `licensed_beds` are `Whole Number` (`Int64`).
+5. Click **Close & Apply**.
 
-| From (1-Side) | To (*-Side) | Join Column | Active |
+### Option B: Load Directly from Oracle Database
+1. **Home → Get Data → Oracle database** → enter your PDB service name (e.g., `localhost:1521/ORCLPDB1`).
+2. Select `DIM_DATE`, `DIM_DEPARTMENT`, `DIM_PATIENT`, `FACT_ADMISSIONS`, and `FACT_DAILY_OCCUPANCY` created by `sql/oracle/01_ddl_star_schema.sql` and `02_load_data.sql`.
+
+---
+
+## 2. Configure Star Schema Relationships & Date Sorting
+
+In **Model View**, verify all 5 relationships are **Many-to-one (`*:1`)** with **Single** cross-filter direction (from Dimension → Fact):
+
+| Dimension (1-Side) | Fact (*-Side) | Join Keys | Active |
 | :--- | :--- | :--- | :---: |
 | `DIM_DATE[date_key]` | `FACT_ADMISSIONS[admission_date_key]` | `date_key = admission_date_key` | Yes |
 | `DIM_DATE[date_key]` | `FACT_DAILY_OCCUPANCY[date_key]` | `date_key = date_key` | Yes |
@@ -27,39 +38,86 @@ In **Model View**, verify the following **Single-Direction (`1 -> *`)** relation
 | `DIM_DEPARTMENT[department_id]` | `FACT_DAILY_OCCUPANCY[department_id]` | `department_id = department_id` | Yes |
 | `DIM_PATIENT[patient_id]` | `FACT_ADMISSIONS[patient_id]` | `patient_id = patient_id` | Yes |
 
-- Mark `DIM_DATE` as a **Date Table** (`Table tools -> Mark as date table -> full_date`), and sort `DIM_DATE[month_name]` by `DIM_DATE[month_num]`.
+> [!IMPORTANT]
+> Do **not** create a direct relationship between `FACT_ADMISSIONS` and `FACT_DAILY_OCCUPANCY`. Keep `DIM_DATE` and `DIM_DEPARTMENT` as conformed dimensions filtering both facts.
 
-## Step 3: Apply Theme & Add DAX Measures
-1. Go to **View -> Themes -> Browse for themes** and select `powerbi/hospital_theme.json`.
-2. Create a dedicated `_Measures` table (Enter Data -> blank table) and add the measures from `powerbi/dax_measures.dax`.
-3. Format:
-   - `Bed Occupancy %`, `Same-Day Discharge Rate %` as `0.00%`
-   - `ALOS (Days)`, `ALOS (Inpatient Only >=1d)`, `Bed Turnover Rate` as `0.00`
+In **Table View** (`DIM_DATE`):
+1. Select `DIM_DATE` → **Table tools → Mark as date table** → Date column: `full_date`.
+2. Select `DIM_DATE[month_name]` → **Column tools → Sort by column → `month_num`** (prevents alphabetical `Apr, Aug, Dec...` sorting).
+3. Select `DIM_DATE[day_name]` → **Sort by column** or keep standard weekday labels.
 
-## Step 4: Build the 3 Report Pages (with Slicers & Drill-Down)
+---
+
+## 3. Apply Theme & Create DAX Measures
+
+1. Go to **View → Themes → Browse for themes** and select [hospital_theme.json](hospital_theme.json).
+2. Click **Home → Enter Data**, name the table `_Measures`, and add all measures from [dax_measures.dax](dax_measures.dax). (After adding the first measure, right-click `Column1` in `_Measures` and **Hide** it so `_Measures` shows the calculator icon.)
+3. Set measure number formats (**Measure tools → Format**):
+   - `Bed Occupancy %`, `Same-Day Discharge Rate %`: **Percentage** (`0.00%`)
+   - `ALOS (Days)`, `ALOS (Inpatient Only >=1d)`, `Bed Turnover Rate`: **Decimal Number** (`0.00`)
+   - `Total Valid Admissions`, `Discharged Stays`, `Active Open Stays`, `Peak-Load Days (>=85%)`, `Critical Peak Days (>=92%)`, `Same-Day Discharges`, `Total Bed-Days Consumed`: **Whole Number** (`#,0`)
+
+---
+
+## 4. Build the 3 Report Pages
 
 ### Page 1: Executive Capacity Overview
-- **Interactive Slicer Bar:**
-  - `DIM_DATE[year_num]` (Year slicer)
-  - `DIM_DEPARTMENT[department_name]` (Department dropdown / tile slicer)
-  - `DIM_DATE[month_name]` (Month tile slicer)
-  - `DIM_PATIENT[gender]` (Gender slicer: `F` / `M`)
-- **Top Section — KPI Cards:** `Total Valid Admissions` (`12,116`), `Discharged Stays` (`11,975`), `ALOS (Days)` (`3.75`), `Bed Occupancy %` (`76.22%`), `Peak-Load Days (>=85%)` (`69`).
-- **Middle Section — Charts (with Drill-Down):**
-  1. **Monthly Admission Trends & Bed Occupancy %** (Line & Clustered Column Chart: `DIM_DATE[month_name]` vs `Total Valid Admissions` + `Bed Occupancy %`)
-  2. **Bed Occupancy Trends** (Line Chart with `Year -> Quarter -> Month -> Day` drill-down vs `Bed Occupancy %`, plus `85%` & `92%` Analytics reference lines)
-  3. **Department-wise Admissions** (Clustered Bar Chart: `DIM_DEPARTMENT[department_name]` vs `Total Valid Admissions`)
-  4. **Average Stay & Occupancy by Department** (Clustered Bar Chart: `DIM_DEPARTMENT[department_name]` vs `ALOS (Days)` & `Bed Occupancy %`, conditionally formatted via `[Occupancy Status Color]`)
+- **Left Slicer Panel (or Top Slicer Bar):**
+  - `DIM_DEPARTMENT[department_name]` (Dropdown / List)
+  - `DIM_DATE[month_name]` (Dropdown / Tile)
+  - `DIM_DATE[year_num]` (Dropdown)
+  - `DIM_PATIENT[gender]` (Dropdown: `F`, `M`)
+  - `FACT_ADMISSIONS[admission_type]` (Dropdown: `Emergency`, `Elective`, `Urgent`)
+  *(Note on grain: `DIM_PATIENT[gender]` and `FACT_ADMISSIONS[admission_type]` filter `FACT_ADMISSIONS` measures such as Admissions, Discharges, and ALOS; `FACT_DAILY_OCCUPANCY` bed-census measures respond to `Year`, `Month`, and `Department`.)*
+- **Top Section — KPI Cards (Expected FY 2025 Baseline with All Filters Cleared):**
+  - `Total Valid Admissions`: **`11,744`**
+  - `Discharged Stays`: **`11,596`**
+  - `ALOS (Days)`: **`3.76`** *(and `ALOS (Inpatient Only >=1d)`: **`3.95`**)*
+  - `Bed Occupancy %`: **`74.10%`**
+  - `Peak-Load Days (>=85%)`: **`44`** *(`Critical Peak Days (>=92%)`: **`11`**)*
+  - `Same-Day Discharges`: **`560`** *(`4.83%`)* | `Active Open Stays`: **`148`**
+- **Middle Section — 4 Core Charts:**
+  1. **Bed Occupancy Trends (with Date Drill-Down):** Line chart with X-axis hierarchy `DIM_DATE[year_num]` → `quarter_num` → `month_name` → `full_date` and Y-axis `[Bed Occupancy %]`. Add Analytics pane constant lines at `0.85` (Amber) and `0.92` (Red). Turn on the **Drill down (`↓`)** icon on the visual header.
+  2. **Monthly Admission Trends & Bed Occupancy %:** Line and clustered column chart with X-axis `DIM_DATE[month_name]`, Column Y-axis `[Total Valid Admissions]`, Line Y-axis `[Bed Occupancy %]`.
+  3. **Department-wise Admissions:** Clustered bar chart with Y-axis `DIM_DEPARTMENT[department_name]` and X-axis `[Total Valid Admissions]`.
+  4. **Average Stay & Occupancy by Department:** Clustered bar chart with Y-axis `DIM_DEPARTMENT[department_name]` and X-axis `[Bed Occupancy %]` + `[ALOS (Days)]` (apply conditional bar color via `[Occupancy Status Color]`).
 - **Bottom Section — Analysis:**
-  - **Peak-Load Days Table:** `DIM_DATE[full_date]`, `DIM_DATE[day_name]`, `Occupied Bed-Days`, `Bed Occupancy %`, `Peak Day Rank` filtered to `Peak Day Rank <= 15`.
-  - **Highest Occupancy Department, Monthly Comparison & Data-Quality Issues Cards:** Highlight the top-utilized unit (`Emergency`), peak vs. lowest month, and summary counts from `FACT_ADMISSIONS[dq_flag]`.
+  - **Top Peak-Load Days Table:** Columns = `DIM_DATE[full_date]`, `DIM_DATE[day_name]`, `[Occupied Bed-Days]`, `[Bed Occupancy %]`, `[Peak Day Rank]`. Add visual-level filter: `Peak Day Rank <= 15` (top day: `2025-11-13` at `97.58%`).
+  - **Highest Occupancy & Summary Callouts:** Highlight top department (**Emergency**: `80.81%`), peak month (**Nov 2025**: `84.67%`) vs. lowest month (**Apr 2025**: `65.64%`), and data-quality counts.
 
-### Page 2: Department Drill-Down & Matrix
-- **Matrix Visual:** Rows = `DIM_DEPARTMENT[department_name]` -> `FACT_ADMISSIONS[primary_diagnosis]` (enables department-to-diagnosis drill-down); Columns = `DIM_DATE[month_name]`; Values = `Bed Occupancy %`, `ALOS (Days)`.
+### Page 2: Department & Diagnosis Drill-Down (Grain-Safe Setup)
+> [!WARNING]
+> Do **not** place `Bed Occupancy %` (from `FACT_DAILY_OCCUPANCY`) inside a visual that drills down into `FACT_ADMISSIONS[primary_diagnosis]`. Because `FACT_DAILY_OCCUPANCY` has no diagnosis column, `Bed Occupancy %` cannot filter by diagnosis and will repeat the department total on every diagnosis row.
+
+Build Page 2 with two separate visuals matched to their proper grain:
+1. **Department → Primary Diagnosis Drill-Down Matrix (Episode Grain — `FACT_ADMISSIONS`):**
+   - **Rows:** Hierarchy `DIM_DEPARTMENT[department_name]` → `FACT_ADMISSIONS[primary_diagnosis]`
+   - **Values:** `[Total Valid Admissions]`, `[Discharged Stays]`, `[ALOS (Days)]`, `[Same-Day Discharges]`, `[Total Bed-Days Consumed]`
+   - Turn on **+/- icons** and **Drill down (`↓`)** so clicking any department expands into its 5 clinical diagnoses with accurate stay counts, ALOS, and bed-days consumed.
+2. **Department × Month Bed Occupancy Heatmap Matrix (Daily Census Grain — `FACT_DAILY_OCCUPANCY`):**
+   - **Rows:** `DIM_DEPARTMENT[department_name]`
+   - **Columns:** `DIM_DATE[month_name]`
+   - **Values:** `[Bed Occupancy %]`, `[Peak-Load Days (>=85%)]`
+   - Enable **Cell elements → Background color** using `[Occupancy Status Color]` or a 3-color gradient (`#0D9488` → `#D97706` → `#DC2626`).
 
 ### Page 3: Data Quality & 20-Patient Audit
-- **Bar Chart:** `FACT_ADMISSIONS[dq_flag]` vs `COUNTROWS(FACT_ADMISSIONS)` showing `CLEAN`, `SAME_DAY_DISCHARGE`, `ACTIVE_OPEN_STAY`, `TRANSFER_OVERLAP_ADJUSTED`, `DUPLICATE_OVERLAP`, and `MISSING_DISCHARGE_ANOMALY`.
-- **Audit Table:** Load `data/processed/manual_verification_20_patients.csv` to display the `24/24 PASS` manual patient verification log directly inside the report.
+1. **DQ Flag Breakdown Bar Chart:** Y-axis `FACT_ADMISSIONS[dq_flag]`, X-axis `COUNTROWS(FACT_ADMISSIONS)` (`CLEAN`: `11,013`, `SAME_DAY_DISCHARGE`: `560`, `ACTIVE_OPEN_STAY`: `148`, `TRANSFER_OVERLAP_ADJUSTED`: `23`, `DUPLICATE_OVERLAP`: `18`, `MISSING_DISCHARGE_ANOMALY`: `6`).
+2. **20-Patient Manual Audit Table:** Import `data/processed/manual_verification_20_patients.csv` as an audit reference table and display `patient_id`, `admission_id`, `department_name`, `stay_status`, `expected_los_days`, `los_days`, `dq_flag`, and `verification_passed` (`24 / 24` PASS).
 
-## Step 5: Save
-Save the finished workbook as `powerbi/Hospital_Admissions_Occupancy.pbix`.
+---
+
+## 5. Pre-Save Reconciliation Check & Save
+
+Before saving, verify all unfiltered KPIs in Power BI match `reports/data_quality_metrics.json`:
+
+| Department | Valid Admissions | ALOS (Days) | Bed Occupancy % |
+| :--- | :---: | :---: | :---: |
+| Emergency | 1,868 | 3.09 | 80.81% |
+| Cardiology | 1,657 | 4.23 | 77.40% |
+| Neurology | 2,410 | 3.99 | 75.82% |
+| General Medicine | 2,772 | 4.31 | 73.58% |
+| Orthopedics | 1,367 | 3.79 | 71.82% |
+| Pediatrics | 1,670 | 2.75 | 63.67% |
+| **Hospital Total** | **11,744** | **3.76** | **74.10%** |
+
+Save as **`powerbi/Hospital_Admissions_Occupancy.pbix`**.
