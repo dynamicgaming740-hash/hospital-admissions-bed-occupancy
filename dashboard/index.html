@@ -410,20 +410,26 @@
   <main class="container">
     <!-- Global Slicer Bar -->
     <section class="slicer-bar" aria-label="Interactive Slicers">
+      <div class="slicer-group" style="min-width:120px;">
+        <label for="yearSelect">Year</label>
+        <select id="yearSelect">
+          <option value="2025">2025 (FY)</option>
+        </select>
+      </div>
       <div class="slicer-group">
-        <label for="deptSelect">Department Slicer</label>
+        <label for="deptSelect">Department</label>
         <select id="deptSelect">
           <option value="ALL">All Departments (165 Beds)</option>
         </select>
       </div>
       <div class="slicer-group">
-        <label for="monthSelect">Month Slicer (Drill-Down)</label>
+        <label for="monthSelect">Month (Drill-Down)</label>
         <select id="monthSelect">
-          <option value="ALL">Full Year 2025 (Jan–Dec)</option>
+          <option value="ALL">All Months (Jan–Dec)</option>
         </select>
       </div>
       <div class="slicer-group">
-        <label for="admTypeSelect">Admission Type (ALOS &amp; Volume)</label>
+        <label for="admTypeSelect">Admission Type</label>
         <select id="admTypeSelect">
           <option value="ALL">All Admission Types</option>
           <option value="Emergency">Emergency</option>
@@ -432,22 +438,27 @@
         </select>
       </div>
       <div class="scope-pill">
-        <span id="scopeTag" class="scope-tag">Scope: All Departments &bull; Full Year 2025</span>
+        <span id="scopeTag" class="scope-tag">Scope: 2025 &bull; All Departments &bull; All Months</span>
         <button id="resetBtn" class="reset-btn" type="button">Reset Filters</button>
       </div>
     </section>
 
     <!-- TAB 1: EXECUTIVE OVERVIEW -->
     <section id="tab-overview" class="tab-panel active">
-      <!-- KPI Cards -->
+      <!-- Top Section: KPI Cards -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Valid Admissions</div>
+          <div class="kpi-label">Total Admissions</div>
           <div id="kpiAdmissions" class="kpi-value">--</div>
           <div id="kpiAdmissionsSub" class="kpi-sub">--</div>
         </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">Total Discharges</div>
+          <div id="kpiDischarges" class="kpi-value">--</div>
+          <div id="kpiDischargesSub" class="kpi-sub">--</div>
+        </div>
         <div class="kpi-card blue">
-          <div class="kpi-label">Average LOS (ALOS)</div>
+          <div class="kpi-label">Average Length of Stay</div>
           <div id="kpiAlos" class="kpi-value">--</div>
           <div id="kpiAlosSub" class="kpi-sub">Completed stays</div>
         </div>
@@ -462,23 +473,18 @@
           <div id="kpiPeakDaysSub" class="kpi-sub">--</div>
         </div>
         <div class="kpi-card amber">
-          <div class="kpi-label">Same-Day Discharges</div>
+          <div class="kpi-label">Same-Day / Active</div>
           <div id="kpiSameDay" class="kpi-value">--</div>
           <div id="kpiSameDaySub" class="kpi-sub">--</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Active Open Stays</div>
-          <div id="kpiActive" class="kpi-value">--</div>
-          <div class="kpi-sub">Missing discharge (2025-12-31)</div>
-        </div>
       </div>
 
-      <!-- Daily Occupancy Trend + Department Capacity -->
+      <!-- Middle Section: Bed Occupancy Trends + Department-wise Admissions & ALOS -->
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title" id="dailyChartTitle">Daily Bed Occupancy % &amp; Peak-Load Thresholds</div>
+              <div class="card-title" id="dailyChartTitle">Bed Occupancy Trends (Daily &amp; Peak Thresholds)</div>
               <div class="card-sub">Hover any day for census details &bull; Select a month above or click a monthly bar to drill down</div>
             </div>
             <div class="legend-inline">
@@ -495,7 +501,7 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">Department Occupancy % &amp; ALOS</div>
+              <div class="card-title">Department-wise Admissions, Occupancy % &amp; Average Stay</div>
               <div class="card-sub">Click a department row to cross-filter &bull; Vertical line = 85% threshold</div>
             </div>
             <span class="clickable-hint">Click row to filter</span>
@@ -504,13 +510,13 @@
         </div>
       </div>
 
-      <!-- Monthly Trend + Top Peak-Load Days -->
+      <!-- Middle Section (Row 2): Monthly Admission Trends + Average Stay by Department -->
       <div class="grid-equal">
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">Monthly Admissions &amp; Bed Occupancy %</div>
-              <div class="card-sub">Click any month bar to drill down into daily occupancy</div>
+              <div class="card-title">Monthly Admission Trends &amp; Bed Occupancy %</div>
+              <div class="card-sub">Click any month bar to drill down into daily bed occupancy</div>
             </div>
             <span class="clickable-hint">Click bar to drill down</span>
           </div>
@@ -522,7 +528,20 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">Top 10 Peak-Load Days (Selected Scope)</div>
+              <div class="card-title">Department-wise Admissions &amp; Average Stay (ALOS)</div>
+              <div class="card-sub">Valid admissions volume and mean length of stay by clinical unit</div>
+            </div>
+          </div>
+          <div id="deptAdmAlosBars"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Section: Analysis (Peak-Load Days, Highest Occupancy Dept, Monthly Comparison, Data-Quality Issues) -->
+      <div class="grid-equal" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Peak-Load Days (Top 10 in Scope)</div>
               <div class="card-sub">Ranked by daily bed occupancy % &amp; occupied bed count</div>
             </div>
           </div>
@@ -542,6 +561,16 @@
               <tbody id="topPeakBody"></tbody>
             </table>
           </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Bottom Analysis: Capacity, Monthly Comparison &amp; Data Quality</div>
+              <div class="card-sub">Key operational takeaways for the active filter scope</div>
+            </div>
+          </div>
+          <div id="bottomAnalysisSummary" style="display:grid;gap:10px;font-size:0.84rem;"></div>
         </div>
       </div>
 
@@ -904,21 +933,24 @@
 
         // KPI Cards
         document.getElementById("kpiAdmissions").textContent = fmtInt(totalValidAdm);
-        document.getElementById("kpiAdmissionsSub").textContent = `${fmtInt(dischargedCnt)} discharged • ${fmtInt(activeCnt)} active`;
+        document.getElementById("kpiAdmissionsSub").textContent = `${fmtInt(activeCnt)} active open stays`;
+        document.getElementById("kpiDischarges").textContent = fmtInt(dischargedCnt);
+        document.getElementById("kpiDischargesSub").textContent = `${fmtInt(sameDayCnt)} same-day (${sameDayRate.toFixed(1)}%)`;
         document.getElementById("kpiAlos").textContent = alos.toFixed(2) + " d";
         document.getElementById("kpiAlosSub").textContent = `${fmtInt(dischargedCnt)} completed stays`;
         document.getElementById("kpiOccupancy").textContent = fmtPct(occPct);
         document.getElementById("kpiOccupancySub").textContent = `${fmtInt(occBedDays)} / ${fmtInt(availBedDays)} bed-days` + (state.admType !== "ALL" ? " (unit census)" : "");
         document.getElementById("kpiPeakDays").textContent = fmtInt(peakDays);
         document.getElementById("kpiPeakDaysSub").textContent = `${critDays} critical days (≥92%)`;
-        document.getElementById("kpiSameDay").textContent = fmtInt(sameDayCnt);
-        document.getElementById("kpiSameDaySub").textContent = `${sameDayRate.toFixed(2)}% of discharges`;
-        document.getElementById("kpiActive").textContent = fmtInt(activeCnt);
+        document.getElementById("kpiSameDay").textContent = `${fmtInt(sameDayCnt)} / ${fmtInt(activeCnt)}`;
+        document.getElementById("kpiSameDaySub").textContent = `Same-day (LOS=0) / Active (2025-12-31)`;
 
         renderDailyChart(dailySeries);
-        renderDeptBars();
-        renderMonthlyChart();
+        const deptStats = renderDeptBars();
+        renderDeptAdmAlosBars();
+        const mStats = renderMonthlyChart();
         renderPeakTables(dailySeries);
+        renderBottomAnalysis(deptStats, mStats, dailySeries);
         renderDiagnoses();
         renderHeatmap();
       }
@@ -1061,6 +1093,77 @@
             render();
           });
         });
+        return rows;
+      }
+
+      function renderDeptAdmAlosBars() {
+        const container = document.getElementById("deptAdmAlosBars");
+        const rows = DATA.departments.map(dept => {
+          const dAdm = DATA.adm_cubes.filter(r =>
+            r.dept === dept.department_name &&
+            (state.month === "ALL" || r.ym === state.month) &&
+            (state.admType === "ALL" || r.at === state.admType)
+          );
+          let stays = 0, losSum = 0, dc = 0;
+          dAdm.forEach(r => {
+            stays += r.n;
+            if (r.st === "DISCHARGED") { losSum += r.los; dc += r.dc; }
+          });
+          const alos = dc > 0 ? (losSum / dc) : 0;
+          return { name: dept.department_name, stays, alos };
+        }).sort((a, b) => b.stays - a.stays);
+
+        const maxStays = Math.max(1, ...rows.map(r => r.stays));
+        container.innerHTML = rows.map(r => `
+          <div class="dept-row ${state.dept === r.name ? 'selected' : ''}" data-dept="${r.name}">
+            <div>
+              <div class="dept-name">${r.name}</div>
+              <div class="dept-meta">ALOS: ${r.alos.toFixed(2)} days</div>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${(r.stays * 100 / maxStays).toFixed(1)}%;background:#2563eb"></div>
+            </div>
+            <div class="dept-val" style="color:#1e40af">${fmtInt(r.stays)}</div>
+            <div class="dept-alos">${r.alos.toFixed(2)}d</div>
+          </div>
+        `).join("");
+
+        container.querySelectorAll(".dept-row").forEach(row => {
+          row.addEventListener("click", () => {
+            const clicked = row.dataset.dept;
+            state.dept = (state.dept === clicked) ? "ALL" : clicked;
+            deptSelect.value = state.dept;
+            render();
+          });
+        });
+      }
+
+      function renderBottomAnalysis(deptStats, mStats, dailySeries) {
+        const topDept = deptStats[0];
+        const sortedMonths = [...mStats].sort((a, b) => b.pct - a.pct);
+        const peakMonth = sortedMonths[0];
+        const lowMonth = sortedMonths[sortedMonths.length - 1];
+        const topDay = [...dailySeries].sort((a, b) => (b.pct - a.pct) || (b.occ - a.occ))[0];
+        const dq = DATA.dq_summary;
+
+        document.getElementById("bottomAnalysisSummary").innerHTML = `
+          <div style="padding:10px 12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;">
+            <div style="font-size:0.74rem;font-weight:700;color:#64748b;text-transform:uppercase;">Highest Occupancy Department</div>
+            <div style="margin-top:3px;"><strong>${topDept.name}</strong> leads at <strong>${topDept.pct.toFixed(2)}%</strong> occupancy (${topDept.beds} beds, ALOS ${topDept.alos.toFixed(2)} days).</div>
+          </div>
+          <div style="padding:10px 12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;">
+            <div style="font-size:0.74rem;font-weight:700;color:#64748b;text-transform:uppercase;">Monthly Comparison</div>
+            <div style="margin-top:3px;">Peak month: <strong>${peakMonth.name} 2025</strong> (${peakMonth.pct.toFixed(2)}% occ, ${fmtInt(peakMonth.adm)} admits) vs. lowest: <strong>${lowMonth.name} 2025</strong> (${lowMonth.pct.toFixed(2)}% occ, ${fmtInt(lowMonth.adm)} admits).</div>
+          </div>
+          <div style="padding:10px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;">
+            <div style="font-size:0.74rem;font-weight:700;color:#b91c1c;text-transform:uppercase;">Single Highest Peak-Load Day</div>
+            <div style="margin-top:3px;"><strong>${topDay ? topDay.d : '--'} (${topDay ? topDay.dn : ''})</strong> reached <strong>${topDay ? topDay.pct.toFixed(2) : '--'}%</strong> (${topDay ? topDay.occ : 0} / ${topDay ? topDay.beds : 0} beds).</div>
+          </div>
+          <div style="padding:10px 12px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;">
+            <div style="font-size:0.74rem;font-weight:700;color:#1d4ed8;text-transform:uppercase;">Data-Quality Issues Handled</div>
+            <div style="margin-top:3px;"><strong>${fmtInt(dq.breakdown.SAME_DAY_DISCHARGE || 0)}</strong> same-day discharges (LOS=0, Bed-Day=1), <strong>${fmtInt(dq.breakdown.ACTIVE_OPEN_STAY || 0)}</strong> active stays censored, <strong>${fmtInt(dq.breakdown.TRANSFER_OVERLAP_ADJUSTED || 0)}</strong> transfer overlaps truncated, <strong>${fmtInt(dq.excluded_records)}</strong> invalid/duplicate rows quarantined.</div>
+          </div>
+        `;
       }
 
       function renderMonthlyChart() {
@@ -1145,6 +1248,7 @@
             render();
           });
         });
+        return mStats;
       }
 
       function renderPeakTables(dailySeries) {

@@ -39,17 +39,19 @@ In **Model View**, verify the following **Single-Direction (`1 -> *`)** relation
 ## Step 4: Build the 3 Report Pages (with Slicers & Drill-Down)
 
 ### Page 1: Executive Capacity Overview
-- **Top Slicer Bar:**
-  - `DIM_DEPARTMENT[department_name]` (Dropdown / Tile slicer)
-  - `DIM_DATE[month_name]` (Tile slicer)
-  - `FACT_ADMISSIONS[admission_type]` (Dropdown slicer)
-- **KPI Cards (Top Row):** `Total Valid Admissions` (`12,116`), `ALOS (Days)` (`3.75`), `Bed Occupancy %` (`76.22%`), `Peak-Load Days (>=85%)` (`69`), `Same-Day Discharges` (`513`), `Active Open Stays` (`141`).
-- **Visual 1 (Line Chart with Drill-Down):**
-  - X-axis hierarchy: `Year -> Quarter -> Month -> Day` (`DIM_DATE[year_num]`, `quarter_num`, `month_name`, `full_date`)
-  - Y-axis: `Bed Occupancy %`
-  - Analytics Pane: Constant Reference Lines at `85%` (High Load, Amber) and `92%` (Critical Peak, Red).
-- **Visual 2 (Clustered Bar Chart):** `DIM_DEPARTMENT[department_name]` vs `Bed Occupancy %` (conditional formatting via `[Occupancy Status Color]`) & `ALOS (Days)`.
-- **Visual 3 (Table — Top Peak-Load Days):** `DIM_DATE[full_date]`, `DIM_DATE[day_name]`, `Occupied Bed-Days`, `Bed Occupancy %`, `Peak Day Rank` filtered to `Peak Day Rank <= 15`.
+- **Interactive Slicer Bar:**
+  - `DIM_DATE[year_num]` (Year slicer)
+  - `DIM_DEPARTMENT[department_name]` (Department dropdown / tile slicer)
+  - `DIM_DATE[month_name]` (Month tile slicer)
+- **Top Section — KPI Cards:** `Total Valid Admissions` (`12,116`), `Discharged Stays` (`11,975`), `ALOS (Days)` (`3.75`), `Bed Occupancy %` (`76.22%`), `Peak-Load Days (>=85%)` (`69`).
+- **Middle Section — Charts (with Drill-Down):**
+  1. **Monthly Admission Trends & Bed Occupancy %** (Line & Clustered Column Chart: `DIM_DATE[month_name]` vs `Total Valid Admissions` + `Bed Occupancy %`)
+  2. **Bed Occupancy Trends** (Line Chart with `Year -> Quarter -> Month -> Day` drill-down vs `Bed Occupancy %`, plus `85%` & `92%` Analytics reference lines)
+  3. **Department-wise Admissions** (Clustered Bar Chart: `DIM_DEPARTMENT[department_name]` vs `Total Valid Admissions`)
+  4. **Average Stay & Occupancy by Department** (Clustered Bar Chart: `DIM_DEPARTMENT[department_name]` vs `ALOS (Days)` & `Bed Occupancy %`, conditionally formatted via `[Occupancy Status Color]`)
+- **Bottom Section — Analysis:**
+  - **Peak-Load Days Table:** `DIM_DATE[full_date]`, `DIM_DATE[day_name]`, `Occupied Bed-Days`, `Bed Occupancy %`, `Peak Day Rank` filtered to `Peak Day Rank <= 15`.
+  - **Highest Occupancy Department, Monthly Comparison & Data-Quality Issues Cards:** Highlight `Emergency & ICU` (`83.07%`), peak vs. lowest month, and summary counts from `FACT_ADMISSIONS[dq_flag]`.
 
 ### Page 2: Department Drill-Down & Matrix
 - **Matrix Visual:** Rows = `DIM_DEPARTMENT[department_name]` -> `FACT_ADMISSIONS[primary_diagnosis]` (enables department-to-diagnosis drill-down); Columns = `DIM_DATE[month_name]`; Values = `Bed Occupancy %`, `ALOS (Days)`.
