@@ -1,0 +1,130 @@
+-- ============================================================================
+-- Power BI DAX Measures: Hospital Admissions & Bed Occupancy Dashboard
+-- Model Tables: DIM_DATE, DIM_DEPARTMENT, DIM_PATIENT,
+--               FACT_ADMISSIONS, FACT_DAILY_OCCUPANCY
+-- ============================================================================
+
+-- 1. Volume & Status Measures (FACT_ADMISSIONS)
+Total Valid Admissions =
+CALCULATE(
+    COUNTROWS(FACT_ADMISSIONS),
+    FACT_ADMISSIONS[is_valid_for_metrics] = 1
+)
+
+Discharged Stays =
+CALCULATE(
+    COUNTROWS(FACT_ADMISSIONS),
+    FACT_ADMISSIONS[is_valid_for_metrics] = 1,
+    FACT_ADMISSIONS[stay_status] = "DISCHARGED"
+)
+
+Active Open Stays =
+CALCULATE(
+    COUNTROWS(FACT_ADMISSIONS),
+    FACT_ADMISSIONS[is_valid_for_metrics] = 1,
+    FACT_ADMISSIONS[stay_status] = "ACTIVE"
+)
+
+Excluded Anomaly Records =
+CALCULATE(
+    COUNTROWS(FACT_ADMISSIONS),
+    FACT_ADMISSIONS[is_valid_for_metrics] = 0
+)
+
+-- 2. Length of Stay (ALOS) Measures
+ALOS (Days) =
+CALCULATE(
+    AVERAGE(FACT_ADMISSIONS[los_days]),
+    FACT_ADMISSIONS[is_valid_for_metrics] = 1,
+    FACT_ADMISSIONS[stay_status] = "DISCHARGED"
+)
+
+ALOS (Inpatient Only >=1d) =
+CALCULATE(
+    AVERAGE(FACT_ADMISSIONS[los_days]),
+    FACT_ADMISSIONS[is_valid_for_metrics] = 1,
+    FACT_ADMISSIONS[stay_status] = "DISCHARGED",
+    FACT_ADMISSIONS[los_days] >= 1
+)
+
+Same-Day Discharges =
+CALCULATE(
+    COUNTROWS(FACT_ADMISSIONS),
+    FACT_ADMISSIONS[is_valid_for_metrics] = 1,
+    FACT_ADMISSIONS[is_same_day_discharge] = 1
+)
+
+Same-Day Discharge Rate % =
+DIVIDE([Same-Day Discharges], [Discharged Stays], 0)
+
+-- 3. Bed Occupancy % & Capacity Measures (FACT_DAILY_OCCUPANCY)
+Occupied Bed-Days =
+SUM(FACT_DAILY_OCCUPANCY[occupied_beds])
+
+Available Bed-Days =
+SUM(FACT_DAILY_OCCUPANCY[licensed_beds])
+
+Bed Occupancy % =
+DIVIDE([Occupied Bed-Days], [Available Bed-Days], 0)
+
+Licensed Beds =
+SUM(DIM_DEPARTMENT[licensed_beds])
+
+Bed Turnover Rate =
+DIVIDE([Discharged Stays], [Licensed Beds], 0)
+
+-- 4. Peak-Load Days Identification (Evaluated at Daily Grain across Selected Departments)
+Daily Hospital Occupancy % =
+VAR SelectedDays = VALUES(DIM_DATE[full_date])
+RETURN
+DIVIDE([Occupied Bed-Days], [Available Bed-Days], 0)
+
+Peak-Load Days (>=85%) =
+COUNTROWS(
+    FILTER(
+        SUMMARIZE(
+            FACT_DAILY_OCCUPANCY,
+            DIM_DATE[full_date],
+            "DayOccPct", DIVIDE(SUM(FACT_DAILY_OCCUPANCY[occupied_beds]), SUM(FACT_DAILY_OCCUPANCY[licensed_beds]), 0)
+        ),
+        [DayOccPct] >= 0.85
+    )
+)
+
+Critical Peak Days (>=92%) =
+COUNTROWS(
+    FILTER(
+        SUMMARIZE(
+            FACT_DAILY_OCCUPANCY,
+            DIM_DATE[full_date],
+            "DayOccPct", DIVIDE(SUM(FACT_DAILY_OCCUPANCY[occupied_beds]), SUM(FACT_DAILY_OCCUPANCY[licensed_beds]), 0)
+        ),
+        [DayOccPct] >= 0.92
+    )
+)
+
+Peak Day Rank =
+RANKX(
+    ALLSELECTED(DIM_DATE[full_date]),
+    [Bed Occupancy %],
+    ,
+    DESC,
+    DENSE
+)
+
+-- 5. Conditional Formatting & Dynamic Subtitle Helpers
+Occupancy Status Color =
+VAR Pct = [Bed Occupancy %]
+RETURN
+SWITCH(
+    TRUE(),
+    Pct >= 0.92, "#DC2626",   -- Critical Red
+    Pct >= 0.85, "#D97706",   -- High-Load Amber
+    "#0D9488"                 -- Healthy Teal
+)
+
+Selected Scope Title =
+VAR DeptLabel = IF(ISFILTERED(DIM_DEPARTMENT[department_name]), CONCATENATEX(VALUES(DIM_DEPARTMENT[department_name]), DIM_DEPARTMENT[department_name], ", "), "All Departments")
+VAR MonthLabel = IF(ISFILTERED(DIM_DATE[month_name]), CONCATENATEX(VALUES(DIM_DATE[month_name]), DIM_DATE[month_name], ", "), "Full Year 2025")
+RETURN
+DeptLabel & "  |  " & MonthLabel

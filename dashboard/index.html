@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Admissions & Bed Occupancy Dashboard (FY 2025)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --navy: #0f4c81;
+      --navy-dark: #0a365c;
+      --teal: #0d9488;
+      --blue: #2563eb;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --green: #059669;
+      --green-bg: #d1fae5;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: linear-gradient(135deg, #0a2e4d 0%, #0f4c81 65%, #0d7a72 100%);
+      color: #ffffff;
+      padding: 18px 28px;
+      box-shadow: 0 2px 10px rgba(10, 46, 77, 0.25);
+    }
+    .topbar-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .brand p {
+      font-size: 0.84rem;
+      color: rgba(255, 255, 255, 0.82);
+      margin-top: 2px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .tab-btn.active { background: #ffffff; color: var(--navy-dark); box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+
+    .container {
+      max-width: 1420px;
+      margin: 20px auto 0;
+      padding: 0 24px;
+    }
+
+    /* Filter Bar */
+    .slicer-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .slicer-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 180px;
+    }
+    .slicer-group label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .slicer-group select {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.86rem;
+      color: var(--text);
+      background: #f8fafc;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .slicer-group select:focus {
+      outline: 2px solid rgba(15, 76, 129, 0.25);
+      border-color: var(--navy);
+    }
+    .scope-pill {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .scope-tag {
+      background: #eff6ff;
+      color: var(--navy);
+      border: 1px solid #bfdbfe;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .reset-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .reset-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 1180px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+      border-top: 3px solid var(--navy);
+      transition: transform 0.12s ease;
+    }
+    .kpi-card:hover { transform: translateY(-1px); }
+    .kpi-card.teal { border-top-color: var(--teal); }
+    .kpi-card.amber { border-top-color: var(--amber); }
+    .kpi-card.red { border-top-color: var(--red); }
+    .kpi-card.blue { border-top-color: var(--blue); }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--text);
+      margin: 4px 0 2px;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .grid-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 1024px) {
+      .grid-2, .grid-equal { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .grid-2 .card, .grid-equal .card { margin-bottom: 0; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .legend-inline {
+      display: flex;
+      gap: 14px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    /* Department Bar List */
+    .dept-row {
+      display: grid;
+      grid-template-columns: 145px 1fr 68px 66px;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .dept-row:hover { background: #f8fafc; }
+    .dept-row.selected { background: #eff6ff; outline: 1px solid #93c5fd; }
+    .dept-name { font-size: 0.84rem; font-weight: 600; color: var(--text); }
+    .dept-meta { font-size: 0.72rem; color: var(--muted); }
+    .bar-track {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .threshold-marker {
+      position: absolute;
+      left: 85%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #b45309;
+      opacity: 0.7;
+    }
+    .dept-val { font-size: 0.84rem; font-weight: 700; text-align: right; }
+    .dept-alos { font-size: 0.78rem; color: var(--muted); text-align: right; font-weight: 600; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 410px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+      z-index: 1;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #1e293b;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8fafc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .badge-red { background: var(--red-bg); color: var(--red); }
+    .badge-amber { background: var(--amber-bg); color: #b45309; }
+    .badge-green { background: var(--green-bg); color: var(--green); }
+    .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .badge-slate { background: #e2e8f0; color: #334155; }
+
+    /* Heatmap */
+    .heatmap-table th, .heatmap-table td { text-align: center; padding: 8px 6px; font-size: 0.78rem; }
+    .heatmap-table td:first-child, .heatmap-table th:first-child { text-align: left; padding-left: 10px; font-weight: 700; }
+    .heat-cell { border-radius: 6px; font-weight: 700; display: inline-block; min-width: 52px; padding: 4px 6px; }
+
+    /* Tab Panels */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* SVG Tooltip */
+    .svg-box { position: relative; width: 100%; }
+    .chart-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #ffffff;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      line-height: 1.4;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      z-index: 9999;
+      display: none;
+      max-width: 240px;
+    }
+    .clickable-hint {
+      font-size: 0.74rem;
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .footer-note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>
+          Hospital Admissions &amp; Bed Occupancy Dashboard
+          <span class="brand-badge">FY 2025</span>
+        </h1>
+        <p>Healthcare Capacity Analytics &bull; Star Schema &bull; Python + Oracle SQL + Power BI Ready</p>
+      </div>
+      <nav class="nav-tabs" aria-label="Dashboard Sections">
+        <button class="tab-btn active" data-tab="overview">Executive Overview</button>
+        <button class="tab-btn" data-tab="peakload">Peak-Load &amp; Heatmap</button>
+        <button class="tab-btn" data-tab="dq">Data Quality &amp; 20-Patient Audit</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Global Slicer Bar -->
+    <section class="slicer-bar" aria-label="Interactive Slicers">
+      <div class="slicer-group">
+        <label for="deptSelect">Department Slicer</label>
+        <select id="deptSelect">
+          <option value="ALL">All Departments (165 Beds)</option>
+        </select>
+      </div>
+      <div class="slicer-group">
+        <label for="monthSelect">Month Slicer (Drill-Down)</label>
+        <select id="monthSelect">
+          <option value="ALL">Full Year 2025 (Jan–Dec)</option>
+        </select>
+      </div>
+      <div class="slicer-group">
+        <label for="admTypeSelect">Admission Type (ALOS &amp; Volume)</label>
+        <select id="admTypeSelect">
+          <option value="ALL">All Admission Types</option>
+          <option value="Emergency">Emergency</option>
+          <option value="Elective">Elective</option>
+          <option value="Urgent">Urgent</option>
+        </select>
+      </div>
+      <div class="scope-pill">
+        <span id="scopeTag" class="scope-tag">Scope: All Departments &bull; Full Year 2025</span>
+        <button id="resetBtn" class="reset-btn" type="button">Reset Filters</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: EXECUTIVE OVERVIEW -->
+    <section id="tab-overview" class="tab-panel active">
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Valid Admissions</div>
+          <div id="kpiAdmissions" class="kpi-value">--</div>
+          <div id="kpiAdmissionsSub" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">Average LOS (ALOS)</div>
+          <div id="kpiAlos" class="kpi-value">--</div>
+          <div id="kpiAlosSub" class="kpi-sub">Completed stays</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">Bed Occupancy %</div>
+          <div id="kpiOccupancy" class="kpi-value">--</div>
+          <div id="kpiOccupancySub" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Peak-Load Days (&ge;85%)</div>
+          <div id="kpiPeakDays" class="kpi-value">--</div>
+          <div id="kpiPeakDaysSub" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Same-Day Discharges</div>
+          <div id="kpiSameDay" class="kpi-value">--</div>
+          <div id="kpiSameDaySub" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Open Stays</div>
+          <div id="kpiActive" class="kpi-value">--</div>
+          <div class="kpi-sub">Missing discharge (2025-12-31)</div>
+        </div>
+      </div>
+
+      <!-- Daily Occupancy Trend + Department Capacity -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="dailyChartTitle">Daily Bed Occupancy % &amp; Peak-Load Thresholds</div>
+              <div class="card-sub">Hover any day for census details &bull; Select a month above or click a monthly bar to drill down</div>
+            </div>
+            <div class="legend-inline">
+              <span><span class="dot" style="background:#0f4c81"></span>Occupancy %</span>
+              <span><span class="dot" style="background:#d97706"></span>85% High</span>
+              <span><span class="dot" style="background:#dc2626"></span>&ge;85% Peak Day</span>
+            </div>
+          </div>
+          <div class="svg-box">
+            <svg id="dailySvg" viewBox="0 0 760 275" width="100%" height="275" role="img" aria-label="Daily Occupancy Trend Chart"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Department Occupancy % &amp; ALOS</div>
+              <div class="card-sub">Click a department row to cross-filter &bull; Vertical line = 85% threshold</div>
+            </div>
+            <span class="clickable-hint">Click row to filter</span>
+          </div>
+          <div id="deptBars"></div>
+        </div>
+      </div>
+
+      <!-- Monthly Trend + Top Peak-Load Days -->
+      <div class="grid-equal">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Monthly Admissions &amp; Bed Occupancy %</div>
+              <div class="card-sub">Click any month bar to drill down into daily occupancy</div>
+            </div>
+            <span class="clickable-hint">Click bar to drill down</span>
+          </div>
+          <div class="svg-box">
+            <svg id="monthlySvg" viewBox="0 0 640 255" width="100%" height="255" role="img" aria-label="Monthly Admissions and Occupancy Chart"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Top 10 Peak-Load Days (Selected Scope)</div>
+              <div class="card-sub">Ranked by daily bed occupancy % &amp; occupied bed count</div>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:255px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Date</th>
+                  <th>Day</th>
+                  <th class="num">Occupied</th>
+                  <th class="num">Beds</th>
+                  <th class="num">Occupancy %</th>
+                  <th>Load Tier</th>
+                </tr>
+              </thead>
+              <tbody id="topPeakBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Clinical Diagnoses -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Top Primary Diagnoses by Department</div>
+            <div class="card-sub">Filtered by selected Department &bull; Shows stay volume and diagnosis ALOS</div>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:260px">
+          <table>
+            <thead>
+              <tr>
+                <th>Department</th>
+                <th>Primary Diagnosis</th>
+                <th class="num">Valid Stays</th>
+                <th class="num">Average LOS (Days)</th>
+              </tr>
+            </thead>
+            <tbody id="diagBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PEAK-LOAD & HEATMAP -->
+    <section id="tab-peakload" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Department &times; Month Bed Occupancy % Matrix</div>
+            <div class="card-sub">Color-coded capacity stress matrix across all 12 months (Red &ge; 92%, Amber &ge; 85%, Teal &lt; 85%)</div>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:none">
+          <table class="heatmap-table" id="heatmapTable"></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">All Peak-Load Days (&ge;85% Occupancy) in Selected Scope</div>
+            <div class="card-sub">Operational surge calendar for float staffing &amp; discharge acceleration</div>
+          </div>
+          <span id="peakTableCount" class="badge badge-red">-- days</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Day</th>
+                <th>Month</th>
+                <th class="num">Occupied Beds</th>
+                <th class="num">Licensed Beds</th>
+                <th class="num">Occupancy %</th>
+                <th class="num">Admissions</th>
+                <th class="num">Discharges</th>
+                <th>Severity</th>
+              </tr>
+            </thead>
+            <tbody id="allPeakBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATA QUALITY & 20-PATIENT AUDIT -->
+    <section id="tab-dq" class="tab-panel">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Raw EHR Rows</div>
+          <div id="dqRaw" class="kpi-value">--</div>
+          <div class="kpi-sub">Initial CSV export</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">Dates Standardized</div>
+          <div id="dqDates" class="kpi-value">--</div>
+          <div class="kpi-sub">Mixed formats fixed</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">Same-Day Discharges</div>
+          <div id="dqSameDay" class="kpi-value">--</div>
+          <div class="kpi-sub">LOS=0, Bed-Day=1</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Transfer Overlaps Fixed</div>
+          <div id="dqXfer" class="kpi-value">--</div>
+          <div class="kpi-sub">Prior discharge truncated</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Excluded Anomalies</div>
+          <div id="dqExcluded" class="kpi-value">--</div>
+          <div class="kpi-sub">Dup overlaps + stale nulls</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-label">20-Patient Audit</div>
+          <div id="dqAuditPass" class="kpi-value">--</div>
+          <div class="kpi-sub">Manual vs Python &amp; SQL</div>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Data Quality Flag Distribution</div>
+              <div class="card-sub">Every deduplicated admission record is tagged for full auditability</div>
+            </div>
+          </div>
+          <div id="dqBars"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Edge-Case Cleaning Rules Applied</div>
+              <div class="card-sub">Deterministic logic shared across Python and Oracle SQL</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Edge Case</th><th>Rule &amp; Resolution</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge badge-blue">Same-Day Discharge</span></td>
+                <td><code>admission_date == discharge_date</code> sets <code>los_days = 0</code> and <code>bed_days_consumed = 1</code> so daytime bed slots count accurately without distorting multi-day ALOS.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-amber">Active Missing Discharge</span></td>
+                <td>Late-Dec 2025 <code>Active</code> stays with null discharge occupy beds through <code>2025-12-31</code>; <code>los_days</code> remains <code>NULL</code> so incomplete stays do not bias ALOS.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-red">Stale Missing Discharge</span></td>
+                <td>Mid-year records (&gt;45 days old) missing discharge &amp; non-Active are quarantined (<code>MISSING_DISCHARGE_ANOMALY</code>).</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-slate">Transfer Overlap</span></td>
+                <td>Cross-department overlaps truncate the prior stay's <code>effective_discharge_date</code> to the transfer admission date.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-red">Duplicate Overlap</span></td>
+                <td>Same-patient, same-department overlapping entries are quarantined (<code>DUPLICATE_OVERLAP</code>) to prevent >100% double-counting.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">20-Patient Manual Verification Audit Log (PAT-V001 &ndash; PAT-V020)</div>
+            <div class="card-sub">Every edge case manually hand-calculated and cross-verified against Python &amp; SQL</div>
+          </div>
+          <select id="dqFilterSelect" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;font-size:0.82rem;">
+            <option value="ALL">All Audit Cases (24 rows)</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Admission</th>
+                <th>Department</th>
+                <th>Admit</th>
+                <th>Raw Disch.</th>
+                <th>Status</th>
+                <th class="num">Exp LOS</th>
+                <th class="num">Act LOS</th>
+                <th class="num">Bed Days</th>
+                <th>DQ Flag</th>
+                <th>Result</th>
+                <th>Manual Calculation Note</th>
+              </tr>
+            </thead>
+            <tbody id="verifBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Hospital Admissions &amp; Bed Occupancy Dashboard &bull; Snapshot Cutoff: 2025-12-31 &bull; 165 Licensed Beds across 6 Departments
+    </p>
+  </main>
+
+  <div id="tooltip" class="chart-tooltip"></div>
+
+  <script src="dashboard_data.js"></script>
+  <script>
+    (function () {
+      const DATA = window.HOSPITAL_DATA;
+      if (!DATA) {
+        document.body.innerHTML = "<p style='padding:40px;font-family:sans-serif'>Error: dashboard_data.js not loaded. Run <code>python src/clean_admissions.py</code> first.</p>";
+        return;
+      }
+
+      const state = {
+        dept: "ALL",
+        month: "ALL",
+        admType: "ALL",
+        dqFilter: "ALL"
+      };
+
+      const MONTHS = [
+        { num: 1, ym: "2025-01", name: "Jan" },
+        { num: 2, ym: "2025-02", name: "Feb" },
+        { num: 3, ym: "2025-03", name: "Mar" },
+        { num: 4, ym: "2025-04", name: "Apr" },
+        { num: 5, ym: "2025-05", name: "May" },
+        { num: 6, ym: "2025-06", name: "Jun" },
+        { num: 7, ym: "2025-07", name: "Jul" },
+        { num: 8, ym: "2025-08", name: "Aug" },
+        { num: 9, ym: "2025-09", name: "Sep" },
+        { num: 10, ym: "2025-10", name: "Oct" },
+        { num: 11, ym: "2025-11", name: "Nov" },
+        { num: 12, ym: "2025-12", name: "Dec" }
+      ];
+
+      const deptSelect = document.getElementById("deptSelect");
+      const monthSelect = document.getElementById("monthSelect");
+      const admTypeSelect = document.getElementById("admTypeSelect");
+      const resetBtn = document.getElementById("resetBtn");
+      const scopeTag = document.getElementById("scopeTag");
+      const tooltip = document.getElementById("tooltip");
+
+      // Populate slicers
+      DATA.departments.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d.department_name;
+        opt.textContent = `${d.department_name} (${d.licensed_beds} beds)`;
+        deptSelect.appendChild(opt);
+      });
+      MONTHS.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m.ym;
+        opt.textContent = `${m.name} 2025`;
+        monthSelect.appendChild(opt);
+      });
+
+      const dqFilterSelect = document.getElementById("dqFilterSelect");
+      const uniqueFlags = [...new Set(DATA.verification_20.map(r => r.flag))];
+      uniqueFlags.forEach(flag => {
+        const opt = document.createElement("option");
+        opt.value = flag;
+        opt.textContent = flag;
+        dqFilterSelect.appendChild(opt);
+      });
+
+      // Tab switching
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      deptSelect.addEventListener("change", () => { state.dept = deptSelect.value; render(); });
+      monthSelect.addEventListener("change", () => { state.month = monthSelect.value; render(); });
+      admTypeSelect.addEventListener("change", () => { state.admType = admTypeSelect.value; render(); });
+      dqFilterSelect.addEventListener("change", () => { state.dqFilter = dqFilterSelect.value; renderDQTab(); });
+      resetBtn.addEventListener("click", () => {
+        state.dept = "ALL";
+        state.month = "ALL";
+        state.admType = "ALL";
+        deptSelect.value = "ALL";
+        monthSelect.value = "ALL";
+        admTypeSelect.value = "ALL";
+        render();
+      });
+
+      function showTooltip(evt, html) {
+        tooltip.innerHTML = html;
+        tooltip.style.display = "block";
+        const pad = 12;
+        let x = evt.clientX + pad;
+        let y = evt.clientY + pad;
+        if (x + 240 > window.innerWidth) x = evt.clientX - 240 - pad;
+        if (y + 110 > window.innerHeight) y = evt.clientY - 110 - pad;
+        tooltip.style.left = x + "px";
+        tooltip.style.top = y + "px";
+      }
+      function hideTooltip() { tooltip.style.display = "none"; }
+
+      function fmtInt(n) { return Math.round(n).toLocaleString(); }
+      function fmtPct(n) { return n.toFixed(2) + "%"; }
+
+      function aggregateDaily(dailyRows) {
+        const map = new Map();
+        dailyRows.forEach(r => {
+          let cur = map.get(r.d);
+          if (!cur) {
+            cur = { d: r.d, ym: r.ym, m: r.m, mn: r.mn, dn: r.dn, occ: 0, beds: 0, adm: 0, dis: 0, sd: 0 };
+            map.set(r.d, cur);
+          }
+          cur.occ += r.occ;
+          cur.beds += r.beds;
+          cur.adm += r.adm;
+          cur.dis += r.dis;
+          cur.sd += r.sd;
+        });
+        return [...map.values()]
+          .sort((a, b) => a.d.localeCompare(b.d))
+          .map(x => ({ ...x, pct: x.beds > 0 ? +(x.occ * 100 / x.beds).toFixed(2) : 0 }));
+      }
+
+      function render() {
+        // Scope badge
+        const deptLbl = state.dept === "ALL" ? "All Departments" : state.dept;
+        const monthObj = MONTHS.find(m => m.ym === state.month);
+        const monthLbl = monthObj ? `${monthObj.name} 2025` : "Full Year 2025";
+        const typeLbl = state.admType === "ALL" ? "" : ` • ${state.admType}`;
+        scopeTag.textContent = `Scope: ${deptLbl} • ${monthLbl}${typeLbl}`;
+
+        // Filter daily census (Dept + Month)
+        const dailyFiltered = DATA.daily.filter(r =>
+          (state.dept === "ALL" || r.dept === state.dept) &&
+          (state.month === "ALL" || r.ym === state.month)
+        );
+        const dailySeries = aggregateDaily(dailyFiltered);
+
+        // Filter admission cubes (Dept + Month + AdmType)
+        const admFiltered = DATA.adm_cubes.filter(r =>
+          (state.dept === "ALL" || r.dept === state.dept) &&
+          (state.month === "ALL" || r.ym === state.month) &&
+          (state.admType === "ALL" || r.at === state.admType)
+        );
+
+        let totalValidAdm = 0, dischargedCnt = 0, activeCnt = 0, losSum = 0, sameDayCnt = 0;
+        admFiltered.forEach(r => {
+          totalValidAdm += r.n;
+          if (r.st === "DISCHARGED") {
+            dischargedCnt += r.dc;
+            losSum += r.los;
+          } else if (r.st === "ACTIVE") {
+            activeCnt += r.n;
+          }
+          sameDayCnt += r.sd;
+        });
+
+        const alos = dischargedCnt > 0 ? (losSum / dischargedCnt) : 0;
+        const sameDayRate = dischargedCnt > 0 ? (sameDayCnt * 100 / dischargedCnt) : 0;
+
+        let occBedDays = 0, availBedDays = 0, peakDays = 0, critDays = 0;
+        dailySeries.forEach(d => {
+          occBedDays += d.occ;
+          availBedDays += d.beds;
+          if (d.pct >= 85.0) peakDays++;
+          if (d.pct >= 92.0) critDays++;
+        });
+        const occPct = availBedDays > 0 ? (occBedDays * 100 / availBedDays) : 0;
+
+        // KPI Cards
+        document.getElementById("kpiAdmissions").textContent = fmtInt(totalValidAdm);
+        document.getElementById("kpiAdmissionsSub").textContent = `${fmtInt(dischargedCnt)} discharged • ${fmtInt(activeCnt)} active`;
+        document.getElementById("kpiAlos").textContent = alos.toFixed(2) + " d";
+        document.getElementById("kpiAlosSub").textContent = `${fmtInt(dischargedCnt)} completed stays`;
+        document.getElementById("kpiOccupancy").textContent = fmtPct(occPct);
+        document.getElementById("kpiOccupancySub").textContent = `${fmtInt(occBedDays)} / ${fmtInt(availBedDays)} bed-days` + (state.admType !== "ALL" ? " (unit census)" : "");
+        document.getElementById("kpiPeakDays").textContent = fmtInt(peakDays);
+        document.getElementById("kpiPeakDaysSub").textContent = `${critDays} critical days (≥92%)`;
+        document.getElementById("kpiSameDay").textContent = fmtInt(sameDayCnt);
+        document.getElementById("kpiSameDaySub").textContent = `${sameDayRate.toFixed(2)}% of discharges`;
+        document.getElementById("kpiActive").textContent = fmtInt(activeCnt);
+
+        renderDailyChart(dailySeries);
+        renderDeptBars();
+        renderMonthlyChart();
+        renderPeakTables(dailySeries);
+        renderDiagnoses();
+        renderHeatmap();
+      }
+
+      function renderDailyChart(series) {
+        const svg = document.getElementById("dailySvg");
+        const W = 760, H = 275;
+        const pad = { top: 20, right: 20, bottom: 34, left: 46 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const maxVal = Math.max(105, ...series.map(d => d.pct)) + 4;
+        const minVal = Math.max(0, Math.min(45, ...series.map(d => d.pct)) - 5);
+        const yScale = v => pad.top + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
+        const xScale = i => series.length <= 1 ? pad.left + plotW / 2 : pad.left + (i / (series.length - 1)) * plotW;
+
+        let html = "";
+        // Horizontal gridlines
+        [50, 65, 75, 85, 92, 100].forEach(tick => {
+          if (tick < minVal || tick > maxVal) return;
+          const y = yScale(tick);
+          const isHigh = tick === 85;
+          const isCrit = tick === 92;
+          const stroke = isCrit ? "#dc2626" : isHigh ? "#d97706" : "#e2e8f0";
+          const dash = (isHigh || isCrit) ? 'stroke-dasharray="5,4"' : "";
+          const sw = (isHigh || isCrit) ? 1.4 : 1;
+          html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="${stroke}" stroke-width="${sw}" ${dash} />`;
+          html += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${isCrit ? '#dc2626' : isHigh ? '#b45309' : '#64748b'}" font-weight="${(isHigh || isCrit) ? '700' : '500'}">${tick}%</text>`;
+        });
+
+        // Area + Line
+        if (series.length > 0) {
+          const pts = series.map((d, i) => `${xScale(i).toFixed(1)},${yScale(d.pct).toFixed(1)}`).join(" ");
+          const areaPts = `${xScale(0).toFixed(1)},${(pad.top + plotH).toFixed(1)} ${pts} ${xScale(series.length - 1).toFixed(1)},${(pad.top + plotH).toFixed(1)}`;
+          html += `<polygon points="${areaPts}" fill="rgba(15, 76, 129, 0.08)" />`;
+          html += `<polyline points="${pts}" fill="none" stroke="#0f4c81" stroke-width="2" stroke-linejoin="round" />`;
+
+          // Peak markers + interactive hover targets
+          series.forEach((d, i) => {
+            const cx = xScale(i);
+            const cy = yScale(d.pct);
+            if (d.pct >= 85) {
+              const col = d.pct >= 92 ? "#dc2626" : "#d97706";
+              html += `<circle cx="${cx}" cy="${cy}" r="${series.length <= 35 ? 4.5 : 3}" fill="${col}" stroke="#fff" stroke-width="1" />`;
+            } else if (series.length <= 35) {
+              html += `<circle cx="${cx}" cy="${cy}" r="3" fill="#0f4c81" />`;
+            }
+            const hitW = Math.max(4, plotW / Math.max(series.length, 1));
+            html += `<rect class="daily-hit" data-idx="${i}" x="${(cx - hitW / 2).toFixed(1)}" y="${pad.top}" width="${hitW.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair" />`;
+          });
+
+          // X-axis labels
+          if (series.length <= 35) {
+            series.forEach((d, i) => {
+              if (i % 3 === 0 || i === series.length - 1) {
+                html += `<text x="${xScale(i)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="#64748b">${d.d.slice(8)}</text>`;
+              }
+            });
+          } else {
+            MONTHS.forEach(m => {
+              const idx = series.findIndex(d => d.ym === m.ym);
+              if (idx >= 0) {
+                html += `<text x="${xScale(idx) + 12}" y="${H - 10}" text-anchor="start" font-size="10.5" fill="#64748b">${m.name}</text>`;
+              }
+            });
+          }
+        }
+
+        svg.innerHTML = html;
+        const titleEl = document.getElementById("dailyChartTitle");
+        const mObj = MONTHS.find(m => m.ym === state.month);
+        titleEl.textContent = mObj
+          ? `Daily Bed Occupancy % — ${mObj.name} 2025 Drill-Down`
+          : "Daily Bed Occupancy % (2025) & Peak-Load Thresholds";
+
+        svg.querySelectorAll(".daily-hit").forEach(el => {
+          const idx = Number(el.dataset.idx);
+          const d = series[idx];
+          el.addEventListener("mousemove", evt => {
+            const tier = d.pct >= 92 ? "CRITICAL PEAK" : d.pct >= 85 ? "HIGH LOAD" : "Normal";
+            showTooltip(evt, `
+              <strong>${d.d} (${d.dn})</strong><br/>
+              Occupancy: <strong>${d.pct.toFixed(2)}%</strong> (${tier})<br/>
+              Beds: ${d.occ} / ${d.beds}<br/>
+              Admits: ${d.adm} &bull; Discharges: ${d.dis}
+            `);
+          });
+          el.addEventListener("mouseleave", hideTooltip);
+        });
+      }
+
+      function renderDeptBars() {
+        const container = document.getElementById("deptBars");
+        const rows = DATA.departments.map(dept => {
+          const dDaily = DATA.daily.filter(r =>
+            r.dept === dept.department_name &&
+            (state.month === "ALL" || r.ym === state.month)
+          );
+          let occ = 0, beds = 0;
+          dDaily.forEach(r => { occ += r.occ; beds += r.beds; });
+          const pct = beds > 0 ? (occ * 100 / beds) : 0;
+
+          const dAdm = DATA.adm_cubes.filter(r =>
+            r.dept === dept.department_name &&
+            (state.month === "ALL" || r.ym === state.month) &&
+            (state.admType === "ALL" || r.at === state.admType) &&
+            r.st === "DISCHARGED"
+          );
+          let losSum = 0, dc = 0;
+          dAdm.forEach(r => { losSum += r.los; dc += r.dc; });
+          const alos = dc > 0 ? (losSum / dc) : 0;
+
+          return { name: dept.department_name, beds: dept.licensed_beds, pct, alos };
+        }).sort((a, b) => b.pct - a.pct);
+
+        container.innerHTML = rows.map(r => {
+          const color = r.pct >= 92 ? "#dc2626" : r.pct >= 85 ? "#d97706" : r.pct >= 75 ? "#0f4c81" : "#0d9488";
+          const sel = state.dept === r.name ? "selected" : "";
+          return `
+            <div class="dept-row ${sel}" data-dept="${r.name}">
+              <div>
+                <div class="dept-name">${r.name}</div>
+                <div class="dept-meta">${r.beds} licensed beds</div>
+              </div>
+              <div class="bar-track" title="85% threshold marker">
+                <div class="bar-fill" style="width:${Math.min(100, r.pct).toFixed(1)}%;background:${color}"></div>
+                <div class="threshold-marker"></div>
+              </div>
+              <div class="dept-val" style="color:${color}">${r.pct.toFixed(1)}%</div>
+              <div class="dept-alos">${r.alos.toFixed(2)}d</div>
+            </div>
+          `;
+        }).join("");
+
+        container.querySelectorAll(".dept-row").forEach(row => {
+          row.addEventListener("click", () => {
+            const clicked = row.dataset.dept;
+            state.dept = (state.dept === clicked) ? "ALL" : clicked;
+            deptSelect.value = state.dept;
+            render();
+          });
+        });
+      }
+
+      function renderMonthlyChart() {
+        const svg = document.getElementById("monthlySvg");
+        const W = 640, H = 255;
+        const pad = { top: 22, right: 44, bottom: 34, left: 46 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const mStats = MONTHS.map(m => {
+          const dRows = DATA.daily.filter(r => r.ym === m.ym && (state.dept === "ALL" || r.dept === state.dept));
+          let occ = 0, beds = 0, adm = 0;
+          dRows.forEach(r => { occ += r.occ; beds += r.beds; });
+
+          const aRows = DATA.adm_cubes.filter(r =>
+            r.ym === m.ym &&
+            (state.dept === "ALL" || r.dept === state.dept) &&
+            (state.admType === "ALL" || r.at === state.admType)
+          );
+          aRows.forEach(r => { adm += r.n; });
+          const pct = beds > 0 ? +(occ * 100 / beds).toFixed(2) : 0;
+          return { ...m, adm, pct };
+        });
+
+        const maxAdm = Math.max(10, ...mStats.map(m => m.adm)) * 1.15;
+        const minPct = 45, maxPct = 100;
+        const barSlot = plotW / 12;
+        const barW = barSlot * 0.62;
+        const yAdm = v => pad.top + plotH - (v / maxAdm) * plotH;
+        const yPct = v => pad.top + plotH - ((Math.min(maxPct, Math.max(minPct, v)) - minPct) / (maxPct - minPct)) * plotH;
+
+        let html = "";
+        // Left Y-axis (Admissions)
+        [0, 0.25, 0.5, 0.75, 1].forEach(f => {
+          const val = Math.round(maxAdm * f);
+          const y = pad.top + plotH * (1 - f);
+          html += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />`;
+          html += `<text x="${pad.left - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${val}</text>`;
+        });
+        // Right Y-axis (Occupancy %)
+        [50, 70, 85, 100].forEach(p => {
+          const y = yPct(p);
+          html += `<text x="${W - pad.right + 6}" y="${y + 4}" text-anchor="start" font-size="10" fill="${p === 85 ? '#d97706' : '#dc2626'}">${p}%</text>`;
+        });
+
+        // Bars
+        mStats.forEach((m, i) => {
+          const x = pad.left + i * barSlot + (barSlot - barW) / 2;
+          const y = yAdm(m.adm);
+          const h = pad.top + plotH - y;
+          const isSel = state.month === m.ym;
+          const fill = isSel ? "#0f4c81" : (state.month === "ALL" ? "#93c5fd" : "#cbd5e1");
+          const stroke = isSel ? "#0a2e4d" : "#3b82f6";
+          html += `<rect class="m-bar" data-ym="${m.ym}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1" style="cursor:pointer" />`;
+          html += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 11}" text-anchor="middle" font-size="10.5" font-weight="${isSel ? '700' : '500'}" fill="${isSel ? '#0f4c81' : '#64748b'}">${m.name}</text>`;
+        });
+
+        // Occupancy line overlay
+        const linePts = mStats.map((m, i) => `${(pad.left + i * barSlot + barSlot / 2).toFixed(1)},${yPct(m.pct).toFixed(1)}`).join(" ");
+        html += `<polyline points="${linePts}" fill="none" stroke="#dc2626" stroke-width="2.2" pointer-events="none" />`;
+        mStats.forEach((m, i) => {
+          const cx = pad.left + i * barSlot + barSlot / 2;
+          const cy = yPct(m.pct);
+          html += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.6" fill="#dc2626" stroke="#fff" stroke-width="1.2" pointer-events="none" />`;
+        });
+
+        svg.innerHTML = html;
+
+        svg.querySelectorAll(".m-bar").forEach((bar, i) => {
+          const m = mStats[i];
+          bar.addEventListener("mousemove", evt => {
+            showTooltip(evt, `
+              <strong>${m.name} 2025</strong> (click to drill down)<br/>
+              Admissions: <strong>${fmtInt(m.adm)}</strong><br/>
+              Bed Occupancy: <strong>${m.pct.toFixed(2)}%</strong>
+            `);
+          });
+          bar.addEventListener("mouseleave", hideTooltip);
+          bar.addEventListener("click", () => {
+            state.month = (state.month === m.ym) ? "ALL" : m.ym;
+            monthSelect.value = state.month;
+            render();
+          });
+        });
+      }
+
+      function renderPeakTables(dailySeries) {
+        const sorted = [...dailySeries].sort((a, b) => (b.pct - a.pct) || (b.occ - a.occ));
+        const top10 = sorted.slice(0, 10);
+
+        document.getElementById("topPeakBody").innerHTML = top10.map((d, idx) => {
+          const tier = d.pct >= 92
+            ? '<span class="badge badge-red">Critical &ge;92%</span>'
+            : d.pct >= 85
+            ? '<span class="badge badge-amber">High &ge;85%</span>'
+            : '<span class="badge badge-green">Normal</span>';
+          return `
+            <tr>
+              <td><strong>#${idx + 1}</strong></td>
+              <td><code>${d.d}</code></td>
+              <td>${d.dn}</td>
+              <td class="num">${d.occ}</td>
+              <td class="num">${d.beds}</td>
+              <td class="num"><strong>${d.pct.toFixed(2)}%</strong></td>
+              <td>${tier}</td>
+            </tr>
+          `;
+        }).join("");
+
+        const peaksOnly = sorted.filter(d => d.pct >= 85.0);
+        document.getElementById("peakTableCount").textContent = `${peaksOnly.length} peak-load days`;
+        document.getElementById("allPeakBody").innerHTML = peaksOnly.length
+          ? peaksOnly.map((d, idx) => {
+              const sev = d.pct >= 92
+                ? '<span class="badge badge-red">Critical Surge</span>'
+                : '<span class="badge badge-amber">High Load</span>';
+              return `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td><code>${d.d}</code></td>
+                  <td>${d.dn}</td>
+                  <td>${d.mn} 2025</td>
+                  <td class="num">${d.occ}</td>
+                  <td class="num">${d.beds}</td>
+                  <td class="num"><strong>${d.pct.toFixed(2)}%</strong></td>
+                  <td class="num">${d.adm}</td>
+                  <td class="num">${d.dis}</td>
+                  <td>${sev}</td>
+                </tr>
+              `;
+            }).join("")
+          : `<tr><td colspan="10" style="text-align:center;padding:20px;color:#64748b">No days &ge;85% occupancy in the selected slice.</td></tr>`;
+      }
+
+      function renderDiagnoses() {
+        const rows = DATA.diagnoses
+          .filter(r => state.dept === "ALL" || r.dept === state.dept)
+          .sort((a, b) => b.n - a.n)
+          .slice(0, 12);
+
+        document.getElementById("diagBody").innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${r.dept}</strong></td>
+            <td>${r.diag}</td>
+            <td class="num">${fmtInt(r.n)}</td>
+            <td class="num">${r.alos.toFixed(2)} d</td>
+          </tr>
+        `).join("");
+      }
+
+      function renderHeatmap() {
+        const tbl = document.getElementById("heatmapTable");
+        let html = `<thead><tr><th>Department</th>${MONTHS.map(m => `<th>${m.name}</th>`).join("")}<th>Annual</th></tr></thead><tbody>`;
+        DATA.departments.forEach(dept => {
+          html += `<tr><td>${dept.department_name}</td>`;
+          let yrOcc = 0, yrBeds = 0;
+          MONTHS.forEach(m => {
+            const rows = DATA.daily.filter(r => r.dept === dept.department_name && r.ym === m.ym);
+            let occ = 0, beds = 0;
+            rows.forEach(r => { occ += r.occ; beds += r.beds; });
+            yrOcc += occ; yrBeds += beds;
+            const pct = beds > 0 ? (occ * 100 / beds) : 0;
+            let bg = "#e0f2fe", fg = "#0369a1";
+            if (pct >= 92) { bg = "#fee2e2"; fg = "#b91c1c"; }
+            else if (pct >= 85) { bg = "#fef3c7"; fg = "#b45309"; }
+            else if (pct >= 75) { bg = "#dbeafe"; fg = "#1d4ed8"; }
+            else if (pct < 68) { bg = "#d1fae5"; fg = "#047857"; }
+            html += `<td><span class="heat-cell" style="background:${bg};color:${fg}">${pct.toFixed(1)}%</span></td>`;
+          });
+          const yrPct = yrBeds > 0 ? (yrOcc * 100 / yrBeds) : 0;
+          html += `<td><strong>${yrPct.toFixed(1)}%</strong></td></tr>`;
+        });
+        html += "</tbody>";
+        tbl.innerHTML = html;
+      }
+
+      function renderDQTab() {
+        const dq = DATA.dq_summary;
+        document.getElementById("dqRaw").textContent = fmtInt(dq.raw_records);
+        document.getElementById("dqDates").textContent = fmtInt(dq.non_iso_dates_standardized);
+        document.getElementById("dqSameDay").textContent = fmtInt(dq.breakdown.SAME_DAY_DISCHARGE || 0);
+        document.getElementById("dqXfer").textContent = fmtInt(dq.breakdown.TRANSFER_OVERLAP_ADJUSTED || 0);
+        document.getElementById("dqExcluded").textContent = fmtInt(dq.excluded_records);
+        const passed = DATA.verification_20.filter(r => r.pass).length;
+        document.getElementById("dqAuditPass").textContent = `${passed}/${DATA.verification_20.length}`;
+
+        const palette = {
+          CLEAN: "#0d9488",
+          SAME_DAY_DISCHARGE: "#2563eb",
+          ACTIVE_OPEN_STAY: "#d97706",
+          TRANSFER_OVERLAP_ADJUSTED: "#7c3aed",
+          DUPLICATE_OVERLAP: "#dc2626",
+          MISSING_DISCHARGE_ANOMALY: "#991b1b"
+        };
+        const entries = Object.entries(dq.breakdown).sort((a, b) => b[1] - a[1]);
+        const maxCnt = Math.max(1, ...entries.map(e => e[1]));
+        document.getElementById("dqBars").innerHTML = entries.map(([k, v]) => `
+          <div style="display:grid;grid-template-columns:210px 1fr 70px;align-items:center;gap:10px;padding:7px 0;">
+            <div style="font-size:0.78rem;font-weight:700;color:#334155"><code>${k}</code></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, v * 100 / maxCnt).toFixed(1)}%;background:${palette[k] || '#64748b'}"></div></div>
+            <div style="font-size:0.82rem;font-weight:700;text-align:right">${fmtInt(v)}</div>
+          </div>
+        `).join("");
+
+        const vRows = DATA.verification_20.filter(r => state.dqFilter === "ALL" || r.flag === state.dqFilter);
+        document.getElementById("verifBody").innerHTML = vRows.map(r => `
+          <tr>
+            <td><code>${r.pat}</code></td>
+            <td><code>${r.adm}</code></td>
+            <td>${r.dept}</td>
+            <td><code>${r.adm_d}</code></td>
+            <td><code>${r.dis_d}</code></td>
+            <td><span class="badge ${r.status === 'EXCLUDED' ? 'badge-red' : r.status === 'ACTIVE' ? 'badge-amber' : 'badge-green'}">${r.status}</span></td>
+            <td class="num">${r.exp_los}</td>
+            <td class="num">${r.act_los}</td>
+            <td class="num">${r.bed_days}</td>
+            <td><code>${r.flag}</code></td>
+            <td><span class="badge ${r.pass ? 'badge-green' : 'badge-red'}">${r.pass ? 'PASS' : 'FAIL'}</span></td>
+            <td style="white-space:normal;min-width:240px;font-size:0.76rem;color:#475569">${r.note}</td>
+          </tr>
+        `).join("");
+      }
+
+      render();
+      renderDQTab();
+    })();
+  </script>
+</body>
+</html>

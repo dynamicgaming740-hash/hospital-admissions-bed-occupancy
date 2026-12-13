@@ -1,0 +1,30 @@
+{
+  "raw_records": 12146,
+  "exact_duplicates_removed": 4,
+  "deduplicated_records": 12142,
+  "non_iso_dates_standardized": 2768,
+  "valid_admissions": 12116,
+  "discharged_stays": 11975,
+  "active_open_stays": 141,
+  "excluded_records": 26,
+  "same_day_discharges": 513,
+  "same_day_rate_pct": 4.28,
+  "missing_discharge_anomalies": 6,
+  "duplicate_overlaps_excluded": 20,
+  "transfer_overlaps_adjusted": 19,
+  "overall_alos_days": 3.75,
+  "inpatient_only_alos_days": 3.92,
+  "overall_occupancy_pct": 76.22,
+  "high_load_days_ge_85": 69,
+  "critical_peak_days_ge_92": 28,
+  "manual_verification_cases_passed": 24,
+  "manual_verification_cases_total": 24,
+  "dq_breakdown": {
+    "CLEAN": 11444,
+    "SAME_DAY_DISCHARGE": 513,
+    "ACTIVE_OPEN_STAY": 140,
+    "DUPLICATE_OVERLAP": 20,
+    "TRANSFER_OVERLAP_ADJUSTED": 19,
+    "MISSING_DISCHARGE_ANOMALY": 6
+  }
+}
