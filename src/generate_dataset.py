@@ -38,15 +38,6 @@ DEPARTMENTS = [
     },
     {
         "department_id": "DEPT-02",
-        "department_name": "Surgery",
-        "licensed_beds": 35,
-        "high_load_threshold_pct": 85.0,
-        "clinical_service_line": "Surgical",
-        "mean_los": 4.0,
-        "daily_rate": 6.7,
-    },
-    {
-        "department_id": "DEPT-03",
         "department_name": "Cardiology",
         "licensed_beds": 25,
         "high_load_threshold_pct": 85.0,
@@ -55,22 +46,31 @@ DEPARTMENTS = [
         "daily_rate": 4.5,
     },
     {
-        "department_id": "DEPT-04",
-        "department_name": "Emergency & ICU",
-        "licensed_beds": 20,
-        "high_load_threshold_pct": 85.0,
-        "clinical_service_line": "Critical Care",
-        "mean_los": 3.4,
-        "daily_rate": 4.9,
-    },
-    {
-        "department_id": "DEPT-05",
+        "department_id": "DEPT-03",
         "department_name": "Orthopedics",
         "licensed_beds": 20,
         "high_load_threshold_pct": 85.0,
         "clinical_service_line": "Surgical",
         "mean_los": 3.9,
         "daily_rate": 3.8,
+    },
+    {
+        "department_id": "DEPT-04",
+        "department_name": "Neurology",
+        "licensed_beds": 35,
+        "high_load_threshold_pct": 85.0,
+        "clinical_service_line": "Neurosciences",
+        "mean_los": 4.1,
+        "daily_rate": 6.5,
+    },
+    {
+        "department_id": "DEPT-05",
+        "department_name": "Emergency",
+        "licensed_beds": 20,
+        "high_load_threshold_pct": 85.0,
+        "clinical_service_line": "Emergency Care",
+        "mean_los": 3.3,
+        "daily_rate": 4.9,
     },
     {
         "department_id": "DEPT-06",
@@ -91,13 +91,6 @@ DIAGNOSES_BY_DEPT = {
         "Sepsis Observation",
         "COPD Exacerbation",
     ],
-    "Surgery": [
-        "Laparoscopic Cholecystectomy",
-        "Acute Appendicitis",
-        "Inguinal Hernia Repair",
-        "Bowel Obstruction",
-        "Post-Op Wound Monitoring",
-    ],
     "Cardiology": [
         "Acute Coronary Syndrome",
         "Congestive Heart Failure",
@@ -105,19 +98,26 @@ DIAGNOSES_BY_DEPT = {
         "Hypertensive Crisis",
         "Syncope Evaluation",
     ],
-    "Emergency & ICU": [
-        "Acute Respiratory Failure",
-        "Septic Shock",
-        "Polytrauma Stabilization",
-        "Acute Stroke Protocol",
-        "Severe Diabetic Ketoacidosis",
-    ],
     "Orthopedics": [
         "Femoral Neck Fracture",
         "Total Knee Arthroplasty",
         "Lumbar Disc Herniation",
         "Ankle ORIF",
         "Shoulder Rotator Cuff Repair",
+    ],
+    "Neurology": [
+        "Acute Ischemic Stroke",
+        "Status Epilepticus",
+        "Multiple Sclerosis Flare",
+        "Severe Migraine Observation",
+        "Guillain-Barre Monitoring",
+    ],
+    "Emergency": [
+        "Acute Respiratory Failure",
+        "Septic Shock",
+        "Polytrauma Stabilization",
+        "Acute Chest Pain Evaluation",
+        "Severe Diabetic Ketoacidosis",
     ],
     "Pediatrics": [
         "Pediatric Bronchiolitis",
@@ -248,13 +248,13 @@ def build_verification_patients() -> tuple[list[dict], list[dict]]:
     # 1-10: Standard multi-day discharged stays across all 6 departments
     standard_cases = [
         ("ADM-V001", "PAT-V001", "General Medicine", date(2025, 1, 5), date(2025, 1, 9), "Emergency", "Community-Acquired Pneumonia", 4, 4, "2025-01-09 - 2025-01-05 = 4 days"),
-        ("ADM-V002", "PAT-V002", "Surgery", date(2025, 2, 1), date(2025, 2, 4), "Elective", "Laparoscopic Cholecystectomy", 3, 3, "2025-02-04 - 2025-02-01 = 3 days"),
+        ("ADM-V002", "PAT-V002", "Neurology", date(2025, 2, 1), date(2025, 2, 4), "Elective", "Multiple Sclerosis Flare", 3, 3, "2025-02-04 - 2025-02-01 = 3 days"),
         ("ADM-V003", "PAT-V003", "Cardiology", date(2025, 3, 10), date(2025, 3, 16), "Emergency", "Congestive Heart Failure", 6, 6, "2025-03-16 - 2025-03-10 = 6 days"),
-        ("ADM-V004", "PAT-V004", "Emergency & ICU", date(2025, 4, 2), date(2025, 4, 7), "Emergency", "Acute Respiratory Failure", 5, 5, "2025-04-07 - 2025-04-02 = 5 days"),
+        ("ADM-V004", "PAT-V004", "Emergency", date(2025, 4, 2), date(2025, 4, 7), "Emergency", "Acute Respiratory Failure", 5, 5, "2025-04-07 - 2025-04-02 = 5 days"),
         ("ADM-V005", "PAT-V005", "Orthopedics", date(2025, 5, 12), date(2025, 5, 13), "Elective", "Ankle ORIF", 1, 1, "2025-05-13 - 2025-05-12 = 1 day"),
         ("ADM-V006", "PAT-V006", "Pediatrics", date(2025, 6, 18), date(2025, 6, 20), "Urgent", "Pediatric Bronchiolitis", 2, 2, "2025-06-20 - 2025-06-18 = 2 days"),
         ("ADM-V007", "PAT-V007", "General Medicine", date(2025, 7, 1), date(2025, 7, 15), "Emergency", "Sepsis Observation", 14, 14, "2025-07-15 - 2025-07-01 = 14 days"),
-        ("ADM-V008", "PAT-V008", "Surgery", date(2025, 8, 8), date(2025, 8, 13), "Urgent", "Bowel Obstruction", 5, 5, "2025-08-13 - 2025-08-08 = 5 days"),
+        ("ADM-V008", "PAT-V008", "Neurology", date(2025, 8, 8), date(2025, 8, 13), "Urgent", "Acute Ischemic Stroke", 5, 5, "2025-08-13 - 2025-08-08 = 5 days"),
         ("ADM-V009", "PAT-V009", "Cardiology", date(2025, 9, 20), date(2025, 9, 22), "Elective", "Atrial Fibrillation", 2, 2, "2025-09-22 - 2025-09-20 = 2 days"),
         ("ADM-V010", "PAT-V010", "Orthopedics", date(2025, 10, 4), date(2025, 10, 11), "Elective", "Total Knee Arthroplasty", 7, 7, "2025-10-11 - 2025-10-04 = 7 days"),
     ]
@@ -267,9 +267,9 @@ def build_verification_patients() -> tuple[list[dict], list[dict]]:
 
     # 11-13: Same-day discharges (LOS = 0, bed_days_consumed = 1)
     same_day_cases = [
-        ("ADM-V011", "PAT-V011", "Emergency & ICU", date(2025, 3, 25), "Emergency", "Syncope Evaluation"),
+        ("ADM-V011", "PAT-V011", "Emergency", date(2025, 3, 25), "Emergency", "Acute Chest Pain Evaluation"),
         ("ADM-V012", "PAT-V012", "Pediatrics", date(2025, 6, 4), "Urgent", "Viral Croup"),
-        ("ADM-V013", "PAT-V013", "Surgery", date(2025, 9, 11), "Elective", "Inguinal Hernia Repair"),
+        ("ADM-V013", "PAT-V013", "Neurology", date(2025, 9, 11), "Elective", "Severe Migraine Observation"),
     ]
     for idx, (adm_id, pat_id, dept, adm_d, atype, diag) in enumerate(same_day_cases):
         add_case(
@@ -315,21 +315,21 @@ def build_verification_patients() -> tuple[list[dict], list[dict]]:
         "Same-dept overlapping duplicate May 3..May 7 -> excluded",
     )
     add_case(
-        "ADM-V018A", "PAT-V018", "Surgery", date(2025, 8, 18), date(2025, 8, 22),
-        "Elective", "Acute Appendicitis", "Discharged", 40, "F", "Private PPO",
+        "ADM-V018A", "PAT-V018", "Neurology", date(2025, 8, 18), date(2025, 8, 22),
+        "Elective", "Status Epilepticus", "Discharged", 40, "F", "Private PPO",
         "DISCHARGED", 4, 4, "CLEAN",
         "Primary stay Aug 18..Aug 22 kept (LOS=4)",
     )
     add_case(
-        "ADM-V018B", "PAT-V018", "Surgery", date(2025, 8, 19), date(2025, 8, 21),
-        "Elective", "Acute Appendicitis", "Discharged", 40, "F", "Private PPO",
+        "ADM-V018B", "PAT-V018", "Neurology", date(2025, 8, 19), date(2025, 8, 21),
+        "Elective", "Status Epilepticus", "Discharged", 40, "F", "Private PPO",
         "EXCLUDED", None, 0, "DUPLICATE_OVERLAP",
         "Same-dept overlapping duplicate Aug 19..Aug 21 -> excluded",
     )
 
     # 19-20: Transfer overlap (same patient, different departments -> prior truncated)
     add_case(
-        "ADM-V019A", "PAT-V019", "Emergency & ICU", date(2025, 10, 10), date(2025, 10, 14),
+        "ADM-V019A", "PAT-V019", "Emergency", date(2025, 10, 10), date(2025, 10, 14),
         "Emergency", "Polytrauma Stabilization", "Discharged", 45, "M", "Private PPO",
         "DISCHARGED", 2, 2, "TRANSFER_OVERLAP_ADJUSTED",
         "Overlapped next dept admit Oct 12 -> discharge truncated Oct 14 -> Oct 12 (LOS=2)",
@@ -341,8 +341,8 @@ def build_verification_patients() -> tuple[list[dict], list[dict]]:
         "Post-transfer stay Oct 12..Oct 17 (LOS=5)",
     )
     add_case(
-        "ADM-V020A", "PAT-V020", "Emergency & ICU", date(2025, 11, 3), date(2025, 11, 6),
-        "Emergency", "Acute Coronary Syndrome", "Discharged", 63, "F", "Medicare",
+        "ADM-V020A", "PAT-V020", "Emergency", date(2025, 11, 3), date(2025, 11, 6),
+        "Emergency", "Acute Chest Pain Evaluation", "Discharged", 63, "F", "Medicare",
         "DISCHARGED", 1, 1, "TRANSFER_OVERLAP_ADJUSTED",
         "Overlapped next dept admit Nov 4 -> discharge truncated Nov 6 -> Nov 4 (LOS=1)",
     )
@@ -419,8 +419,8 @@ def generate_all() -> None:
                     gender = rng.choice(GENDERS)
                     insurance = rng.choice(INSURANCE_TYPES)
 
-                # Same-day discharge (~4.5% of bulk admissions, higher in Emergency & Surgery)
-                same_day_prob = 0.065 if dept_name in {"Emergency & ICU", "Surgery"} else 0.035
+                # Same-day discharge (~4.5% of bulk admissions, higher in Emergency & General Medicine)
+                same_day_prob = 0.065 if dept_name in {"Emergency", "General Medicine"} else 0.035
                 if cur_date <= date(2025, 12, 28) and rng.random() < same_day_prob:
                     dis_date: date | None = cur_date
                     dis_status = "Discharged"
@@ -438,7 +438,7 @@ def generate_all() -> None:
 
                 adm_type = (
                     "Emergency"
-                    if dept_name == "Emergency & ICU"
+                    if dept_name == "Emergency"
                     else rng.choices(ADMISSION_TYPES, weights=[0.52, 0.30, 0.18], k=1)[0]
                 )
                 diag = rng.choice(DIAGNOSES_BY_DEPT[dept_name])

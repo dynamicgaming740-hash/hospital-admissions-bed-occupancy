@@ -51,7 +51,7 @@ In **Model View**, verify the following **Single-Direction (`1 -> *`)** relation
   4. **Average Stay & Occupancy by Department** (Clustered Bar Chart: `DIM_DEPARTMENT[department_name]` vs `ALOS (Days)` & `Bed Occupancy %`, conditionally formatted via `[Occupancy Status Color]`)
 - **Bottom Section — Analysis:**
   - **Peak-Load Days Table:** `DIM_DATE[full_date]`, `DIM_DATE[day_name]`, `Occupied Bed-Days`, `Bed Occupancy %`, `Peak Day Rank` filtered to `Peak Day Rank <= 15`.
-  - **Highest Occupancy Department, Monthly Comparison & Data-Quality Issues Cards:** Highlight `Emergency & ICU` (`83.07%`), peak vs. lowest month, and summary counts from `FACT_ADMISSIONS[dq_flag]`.
+  - **Highest Occupancy Department, Monthly Comparison & Data-Quality Issues Cards:** Highlight the top-utilized unit (`Emergency`), peak vs. lowest month, and summary counts from `FACT_ADMISSIONS[dq_flag]`.
 
 ### Page 2: Department Drill-Down & Matrix
 - **Matrix Visual:** Rows = `DIM_DEPARTMENT[department_name]` -> `FACT_ADMISSIONS[primary_diagnosis]` (enables department-to-diagnosis drill-down); Columns = `DIM_DATE[month_name]`; Values = `Bed Occupancy %`, `ALOS (Days)`.

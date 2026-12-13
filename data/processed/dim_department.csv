@@ -1,7 +1,7 @@
 department_id,department_name,licensed_beds,high_load_threshold_pct,clinical_service_line
 DEPT-01,General Medicine,45,85.0,Medical
-DEPT-02,Surgery,35,85.0,Surgical
-DEPT-03,Cardiology,25,85.0,Cardiac
-DEPT-04,Emergency & ICU,20,85.0,Critical Care
-DEPT-05,Orthopedics,20,85.0,Surgical
+DEPT-02,Cardiology,25,85.0,Cardiac
+DEPT-03,Orthopedics,20,85.0,Surgical
+DEPT-04,Neurology,35,85.0,Neurosciences
+DEPT-05,Emergency,20,85.0,Emergency Care
 DEPT-06,Pediatrics,20,80.0,Pediatric

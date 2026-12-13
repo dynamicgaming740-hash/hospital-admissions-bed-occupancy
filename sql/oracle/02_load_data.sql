@@ -6,12 +6,12 @@
 -- 1. Seed DIM_DEPARTMENT (Matches data/processed/dim_department.csv)
 MERGE INTO DIM_DEPARTMENT tgt
 USING (
-    SELECT 'DEPT-01' AS department_id, 'General Medicine' AS department_name, 45 AS licensed_beds, 85.00 AS high_load_threshold_pct, 'Medical' AS clinical_service_line FROM DUAL UNION ALL
-    SELECT 'DEPT-02', 'Surgery',           35, 85.00, 'Surgical'      FROM DUAL UNION ALL
-    SELECT 'DEPT-03', 'Cardiology',        25, 85.00, 'Cardiac'       FROM DUAL UNION ALL
-    SELECT 'DEPT-04', 'Emergency & ICU',   20, 85.00, 'Critical Care' FROM DUAL UNION ALL
-    SELECT 'DEPT-05', 'Orthopedics',       20, 85.00, 'Surgical'      FROM DUAL UNION ALL
-    SELECT 'DEPT-06', 'Pediatrics',        20, 80.00, 'Pediatric'     FROM DUAL
+    SELECT 'DEPT-01' AS department_id, 'General Medicine' AS department_name, 45 AS licensed_beds, 85.00 AS high_load_threshold_pct, 'Medical'        AS clinical_service_line FROM DUAL UNION ALL
+    SELECT 'DEPT-02', 'Cardiology',       25, 85.00, 'Cardiac'        FROM DUAL UNION ALL
+    SELECT 'DEPT-03', 'Orthopedics',      20, 85.00, 'Surgical'       FROM DUAL UNION ALL
+    SELECT 'DEPT-04', 'Neurology',        35, 85.00, 'Neurosciences'  FROM DUAL UNION ALL
+    SELECT 'DEPT-05', 'Emergency',        20, 85.00, 'Emergency Care' FROM DUAL UNION ALL
+    SELECT 'DEPT-06', 'Pediatrics',       20, 80.00, 'Pediatric'      FROM DUAL
 ) src
 ON (tgt.department_id = src.department_id)
 WHEN MATCHED THEN

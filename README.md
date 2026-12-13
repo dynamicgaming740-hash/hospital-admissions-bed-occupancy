@@ -1,6 +1,6 @@
 # Hospital Admissions & Bed Occupancy Dashboard
 
-An end-to-end **Healthcare Analytics & Bed Capacity Management** project built with **Python**, **Oracle SQL**, and **Power BI** (plus a zero-dependency interactive web dashboard). Designed to handle real-world EHR admission anomalies—**same-day discharges**, **missing discharge dates**, and **overlapping stays**—while delivering accurate **Average Length of Stay (ALOS)**, **Daily Bed Occupancy %**, and **Peak-Load Day** intelligence.
+An end-to-end **Healthcare Analytics & Bed Capacity Management** project built with **Python**, **Oracle SQL**, and **Power BI** (plus a zero-dependency interactive web dashboard) for a single fictional multi-department hospital (**CareFlow General Hospital**: General Medicine, Cardiology, Orthopedics, Neurology, Emergency, and Pediatrics—structured cleanly for future multi-hospital expansion). Designed to handle real-world EHR admission anomalies—**same-day discharges**, **missing discharge dates**, and **overlapping stays**—while delivering accurate **Average Length of Stay (ALOS)**, **Daily Bed Occupancy %**, and **Peak-Load Day** intelligence.
 
 ---
 
@@ -8,11 +8,11 @@ An end-to-end **Healthcare Analytics & Bed Capacity Management** project built w
 
 | KPI | Verified Result | Notes |
 | :--- | :---: | :--- |
-| **Valid Admissions** | **12,116** | `11,975` discharged + `141` active open stays (`24` anomalies excluded) |
-| **Average Length of Stay (ALOS)** | **3.75 days** | `3.92 days` excluding same-day discharges |
-| **Overall Bed Occupancy %** | **76.22%** | Across `165` licensed beds in `6` clinical departments |
-| **Peak-Load Days (>=85%)** | **69 days** | Includes `28` critical surge days (`>=92%` occupancy) |
-| **Same-Day Discharges** | **513** (`4.28%`) | `los_days = 0`, `bed_days_consumed = 1` |
+| **Valid Admissions** | **11,744** | `11,596` discharged + `148` active open stays (`24` anomalies excluded) |
+| **Average Length of Stay (ALOS)** | **3.76 days** | `3.95 days` excluding same-day discharges |
+| **Overall Bed Occupancy %** | **74.10%** | Across `165` licensed beds in `6` clinical departments |
+| **Peak-Load Days (>=85%)** | **44 days** | Includes `11` critical surge days (`>=92%` occupancy) |
+| **Same-Day Discharges** | **560** (`4.83%`) | `los_days = 0`, `bed_days_consumed = 1` |
 | **20-Patient Manual Audit** | **24 / 24 PASS** | 100% match across manual, Python, and SQL checks |
 
 ---
@@ -36,7 +36,7 @@ hospital-admissions-bed-occupancy/
 │   └── dashboard_data.js                 # Auto-generated JSON payload from Python pipeline
 ├── data/
 │   ├── raw/
-│   │   ├── hospital_admissions_raw.csv   # Messy synthetic EHR export (12,146 rows)
+│   │   ├── hospital_admissions_raw.csv   # Messy synthetic EHR export (11,772 rows)
 │   │   ├── departments_beds.csv          # Licensed bed capacity by department
 │   │   └── manual_verification_expected_20.csv
 │   └── processed/
@@ -126,9 +126,9 @@ Whenever new patients are admitted, active patients are discharged, or you want 
 
 ![Daily Occupancy Trend](reports/figures/01_daily_occupancy_trend.png)
 
-- **Highest Utilization Unit:** **Emergency & ICU** averaged **83.07%** occupancy (`184` high-load days, `91.9x` annual bed turnover).
-- **Winter Capacity Surge:** **December 2025** peaked at **88.88%** monthly occupancy, with **2025-12-24** reaching **106.06%** (`175 / 165` beds, surge overflow activated).
-- **Overflow Buffer:** **Pediatrics** averaged **65.19%** occupancy (`ALOS = 2.71 days`), offering step-down capacity flexibility during adult medical surges.
-- **Data Integrity Impact:** Standardizing `2,834` non-ISO dates, isolating `513` same-day discharges, censoring `141` active stays, truncating `21` transfer overlaps, and excluding `24` duplicate/stale anomalies prevented >100% artificial bed double-counting.
+- **Highest Utilization Unit:** **Emergency** averaged **80.81%** occupancy (`173` high-load days, `92.4x` annual bed turnover).
+- **Peak Surge Window:** **November 2025** peaked at **84.67%** monthly occupancy, with **2025-11-13 (Thu)** reaching **97.58%** (`161 / 165` beds).
+- **Overflow Buffer:** **Pediatrics** averaged **63.67%** occupancy (`ALOS = 2.75 days`), offering step-down capacity flexibility during adult medical surges.
+- **Data Integrity Impact:** Standardizing `2,623` non-ISO dates, isolating `560` same-day discharges, censoring `148` active stays, truncating `23` transfer overlaps, and excluding `24` duplicate/stale anomalies prevented artificial bed double-counting.
 
 See full details in [`reports/insights_summary.md`](reports/insights_summary.md) and [`reports/data_quality_report.md`](reports/data_quality_report.md).

@@ -1,25 +1,25 @@
 patient_id,admission_id,department_name,admission_date,raw_discharge_date,expected_stay_status,expected_los_days,expected_bed_days_consumed,expected_dq_flag,manual_calculation_notes
 PAT-V001,ADM-V001,General Medicine,2025-01-05,2025-01-09,DISCHARGED,4,4,CLEAN,2025-01-09 - 2025-01-05 = 4 days
-PAT-V002,ADM-V002,Surgery,2025-02-01,2025-02-04,DISCHARGED,3,3,CLEAN,2025-02-04 - 2025-02-01 = 3 days
+PAT-V002,ADM-V002,Neurology,2025-02-01,2025-02-04,DISCHARGED,3,3,CLEAN,2025-02-04 - 2025-02-01 = 3 days
 PAT-V003,ADM-V003,Cardiology,2025-03-10,2025-03-16,DISCHARGED,6,6,CLEAN,2025-03-16 - 2025-03-10 = 6 days
-PAT-V004,ADM-V004,Emergency & ICU,2025-04-02,2025-04-07,DISCHARGED,5,5,CLEAN,2025-04-07 - 2025-04-02 = 5 days
+PAT-V004,ADM-V004,Emergency,2025-04-02,2025-04-07,DISCHARGED,5,5,CLEAN,2025-04-07 - 2025-04-02 = 5 days
 PAT-V005,ADM-V005,Orthopedics,2025-05-12,2025-05-13,DISCHARGED,1,1,CLEAN,2025-05-13 - 2025-05-12 = 1 day
 PAT-V006,ADM-V006,Pediatrics,2025-06-18,2025-06-20,DISCHARGED,2,2,CLEAN,2025-06-20 - 2025-06-18 = 2 days
 PAT-V007,ADM-V007,General Medicine,2025-07-01,2025-07-15,DISCHARGED,14,14,CLEAN,2025-07-15 - 2025-07-01 = 14 days
-PAT-V008,ADM-V008,Surgery,2025-08-08,2025-08-13,DISCHARGED,5,5,CLEAN,2025-08-13 - 2025-08-08 = 5 days
+PAT-V008,ADM-V008,Neurology,2025-08-08,2025-08-13,DISCHARGED,5,5,CLEAN,2025-08-13 - 2025-08-08 = 5 days
 PAT-V009,ADM-V009,Cardiology,2025-09-20,2025-09-22,DISCHARGED,2,2,CLEAN,2025-09-22 - 2025-09-20 = 2 days
 PAT-V010,ADM-V010,Orthopedics,2025-10-04,2025-10-11,DISCHARGED,7,7,CLEAN,2025-10-11 - 2025-10-04 = 7 days
-PAT-V011,ADM-V011,Emergency & ICU,2025-03-25,2025-03-25,DISCHARGED,0,1,SAME_DAY_DISCHARGE,"Same-day admit & discharge on 2025-03-25: LOS=0, bed_days=1"
+PAT-V011,ADM-V011,Emergency,2025-03-25,2025-03-25,DISCHARGED,0,1,SAME_DAY_DISCHARGE,"Same-day admit & discharge on 2025-03-25: LOS=0, bed_days=1"
 PAT-V012,ADM-V012,Pediatrics,2025-06-04,2025-06-04,DISCHARGED,0,1,SAME_DAY_DISCHARGE,"Same-day admit & discharge on 2025-06-04: LOS=0, bed_days=1"
-PAT-V013,ADM-V013,Surgery,2025-09-11,2025-09-11,DISCHARGED,0,1,SAME_DAY_DISCHARGE,"Same-day admit & discharge on 2025-09-11: LOS=0, bed_days=1"
+PAT-V013,ADM-V013,Neurology,2025-09-11,2025-09-11,DISCHARGED,0,1,SAME_DAY_DISCHARGE,"Same-day admit & discharge on 2025-09-11: LOS=0, bed_days=1"
 PAT-V014,ADM-V014,General Medicine,2025-12-26,,ACTIVE,,6,ACTIVE_OPEN_STAY,"Missing discharge (Active); censored Dec 26..31 = 6 occupied days, LOS=NULL"
 PAT-V015,ADM-V015,Cardiology,2025-12-29,,ACTIVE,,3,ACTIVE_OPEN_STAY,"Missing discharge (Active); censored Dec 29..31 = 3 occupied days, LOS=NULL"
 PAT-V016,ADM-V016,General Medicine,2025-04-15,,EXCLUDED,,0,MISSING_DISCHARGE_ANOMALY,Stale missing discharge >45d before snapshot with blank status -> excluded
 PAT-V017,ADM-V017A,Cardiology,2025-05-02,2025-05-07,DISCHARGED,5,5,CLEAN,Primary stay May 2..May 7 kept (LOS=5)
 PAT-V017,ADM-V017B,Cardiology,2025-05-03,2025-05-07,EXCLUDED,,0,DUPLICATE_OVERLAP,Same-dept overlapping duplicate May 3..May 7 -> excluded
-PAT-V018,ADM-V018A,Surgery,2025-08-18,2025-08-22,DISCHARGED,4,4,CLEAN,Primary stay Aug 18..Aug 22 kept (LOS=4)
-PAT-V018,ADM-V018B,Surgery,2025-08-19,2025-08-21,EXCLUDED,,0,DUPLICATE_OVERLAP,Same-dept overlapping duplicate Aug 19..Aug 21 -> excluded
-PAT-V019,ADM-V019A,Emergency & ICU,2025-10-10,2025-10-14,DISCHARGED,2,2,TRANSFER_OVERLAP_ADJUSTED,Overlapped next dept admit Oct 12 -> discharge truncated Oct 14 -> Oct 12 (LOS=2)
+PAT-V018,ADM-V018A,Neurology,2025-08-18,2025-08-22,DISCHARGED,4,4,CLEAN,Primary stay Aug 18..Aug 22 kept (LOS=4)
+PAT-V018,ADM-V018B,Neurology,2025-08-19,2025-08-21,EXCLUDED,,0,DUPLICATE_OVERLAP,Same-dept overlapping duplicate Aug 19..Aug 21 -> excluded
+PAT-V019,ADM-V019A,Emergency,2025-10-10,2025-10-14,DISCHARGED,2,2,TRANSFER_OVERLAP_ADJUSTED,Overlapped next dept admit Oct 12 -> discharge truncated Oct 14 -> Oct 12 (LOS=2)
 PAT-V019,ADM-V019B,Orthopedics,2025-10-12,2025-10-17,DISCHARGED,5,5,CLEAN,Post-transfer stay Oct 12..Oct 17 (LOS=5)
-PAT-V020,ADM-V020A,Emergency & ICU,2025-11-03,2025-11-06,DISCHARGED,1,1,TRANSFER_OVERLAP_ADJUSTED,Overlapped next dept admit Nov 4 -> discharge truncated Nov 6 -> Nov 4 (LOS=1)
+PAT-V020,ADM-V020A,Emergency,2025-11-03,2025-11-06,DISCHARGED,1,1,TRANSFER_OVERLAP_ADJUSTED,Overlapped next dept admit Nov 4 -> discharge truncated Nov 6 -> Nov 4 (LOS=1)
 PAT-V020,ADM-V020B,Cardiology,2025-11-04,2025-11-09,DISCHARGED,5,5,CLEAN,Post-transfer stay Nov 4..Nov 9 (LOS=5)

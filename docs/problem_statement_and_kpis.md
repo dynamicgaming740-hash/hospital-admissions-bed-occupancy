@@ -19,17 +19,18 @@ Build an end-to-end **Healthcare Analytics Pipeline & Bed Occupancy Dashboard** 
 
 ## 2. Reporting Period & Reference Bed Capacity
 
-- **Analysis Window:** `2025-01-01` through `2025-12-31` (365 days)
-- **Snapshot Cutoff Date:** `2025-12-31`
+- **Scope:** Single fictional multi-department hospital (**CareFlow General Hospital**, `165` staffed beds across 6 departments), structured cleanly for future multi-hospital expansion via a `DIM_HOSPITAL` dimension.
+- **Analysis Window:** `2025-01-01` through `2025-12-31` (365 days, automatically expandable via `run_pipeline`)
+- **Snapshot Cutoff Date:** `2025-12-31` (default; dynamically updates with new entries)
 - **Total Licensed Staffed Beds:** `165` beds across 6 clinical departments:
 
 | Department ID | Department Name | Licensed Beds | Target Occupancy Band |
 | :--- | :--- | :---: | :---: |
 | `DEPT-01` | General Medicine | 45 | 75% – 85% |
-| `DEPT-02` | Surgery | 35 | 75% – 85% |
-| `DEPT-03` | Cardiology | 25 | 75% – 85% |
-| `DEPT-04` | Emergency & ICU | 20 | 70% – 85% |
-| `DEPT-05` | Orthopedics | 20 | 70% – 85% |
+| `DEPT-02` | Cardiology | 25 | 75% – 85% |
+| `DEPT-03` | Orthopedics | 20 | 70% – 85% |
+| `DEPT-04` | Neurology | 35 | 75% – 85% |
+| `DEPT-05` | Emergency | 20 | 70% – 85% |
 | `DEPT-06` | Pediatrics | 20 | 65% – 80% |
 | **Total** | **All Departments** | **165** | **75% – 85%** |
 

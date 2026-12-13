@@ -100,7 +100,6 @@ def run_pipeline(snapshot_override: date | None = None) -> dict:
     # 2. Standardize strings & join department master
     df["patient_id"] = df["patient_id"].str.strip()
     df["department_name_clean"] = df["department_name"].str.strip().str.title()
-    # Fix 'Emergency & Icu' title-casing quirk
     dept_lookup = {d.lower(): d for d in dept_df["department_name"]}
     df["department_name"] = df["department_name"].str.strip().str.lower().map(dept_lookup)
     if df["department_name"].isna().any():
@@ -739,7 +738,7 @@ def write_insights_summary(
             "## 4. Operational Recommendations",
             "",
             "1. **Pre-position Winter Surge Staffing (Jan, Feb, Nov, Dec):** Schedule float nurses and discharge coordinators during mid-January, mid-November, and mid-December surge windows when occupancy repeatedly crosses 85–92%.",
-            "2. **Accelerate Morning Discharges in High-Load Units:** Shifting even 15% of General Medicine and Cardiology discharges before 11:00 AM reduces Emergency & ICU boarding during peak days.",
+            "2. **Accelerate Morning Discharges in High-Load Units:** Shifting even 15% of General Medicine and Cardiology discharges before 11:00 AM reduces Emergency boarding during peak days.",
             "3. **Automate EHR Transfer Reconciliation:** Enforce automated discharge-timestamp closure upon inter-department transfer to eliminate the transfer-overlap distortion caught during data cleaning.",
             "",
         ]
