@@ -1,33 +1,29 @@
 # Hospital Admissions & Bed Occupancy Dashboard
 
-An end-to-end **Healthcare Analytics & Bed Capacity Management** project built with **Python**, **Oracle SQL**, and **Power BI** (plus a zero-dependency interactive web dashboard) for a single fictional multi-department hospital (**CareFlow General Hospital**: General Medicine, Cardiology, Orthopedics, Neurology, Emergency, and Pediatrics—structured cleanly for future multi-hospital expansion). Designed to handle real-world EHR admission anomalies—**same-day discharges**, **missing discharge dates**, and **overlapping stays**—while delivering accurate **Average Length of Stay (ALOS)**, **Daily Bed Occupancy %**, and **Peak-Load Day** intelligence.
+Data pipeline and bed-capacity dashboard for **Metro General Hospital** (165 staffed beds across General Medicine, Cardiology, Orthopedics, Neurology, Emergency, and Pediatrics). Built with **Python**, **Oracle SQL**, and **Power BI**, plus a standalone browser dashboard.
 
----
+The pipeline starts from messy EHR admission exports—including **same-day discharges**, **missing discharge dates**, and **overlapping stays**—cleans them into a Star Schema, cross-checks calculations against SQL and 20 hand-verified patient records, and surfaces **ALOS**, **Bed Occupancy %**, and **Peak-Load Days**.
 
-## Executive Snapshot (FY 2025)
+## Key Metrics (FY 2025)
 
-| KPI | Verified Result | Notes |
+| Metric | Value | Notes |
 | :--- | :---: | :--- |
-| **Valid Admissions** | **11,744** | `11,596` discharged + `148` active open stays (`24` anomalies excluded) |
-| **Average Length of Stay (ALOS)** | **3.76 days** | `3.95 days` excluding same-day discharges |
-| **Overall Bed Occupancy %** | **74.10%** | Across `165` licensed beds in `6` clinical departments |
-| **Peak-Load Days (>=85%)** | **44 days** | Includes `11` critical surge days (`>=92%` occupancy) |
-| **Same-Day Discharges** | **560** (`4.83%`) | `los_days = 0`, `bed_days_consumed = 1` |
-| **20-Patient Manual Audit** | **24 / 24 PASS** | 100% match across manual, Python, and SQL checks |
+| Valid Admissions | **11,744** | 11,596 discharged + 148 active on 2025-12-31 (24 invalid/duplicate excluded) |
+| Average Length of Stay (ALOS) | **3.76 days** | 3.95 days when excluding same-day discharges |
+| Bed Occupancy % | **74.10%** | 165 staffed beds across 6 departments |
+| Peak-Load Days (>=85%) | **44 days** | Includes 11 days >=92% occupancy |
+| Same-Day Discharges | **560** (4.83%) | `los_days = 0`, `bed_days_consumed = 1` |
+| Manual Patient Audit | **24 / 24 passed** | Matches hand-calculated expectations |
 
----
-
-## Architecture & Star Schema
+## Data Model
 
 ![Star Schema Diagram](docs/star_schema_diagram.png)
 
-- **Episode Fact (`FACT_ADMISSIONS`):** 1 row per admission with standardized dates, `los_days`, `bed_days_consumed`, and audit flags (`CLEAN`, `SAME_DAY_DISCHARGE`, `ACTIVE_OPEN_STAY`, `TRANSFER_OVERLAP_ADJUSTED`, `DUPLICATE_OVERLAP`, `MISSING_DISCHARGE_ANOMALY`).
-- **Daily Census Fact (`FACT_DAILY_OCCUPANCY`):** 1 row per `(date_key, department_id)` (`2,190` rows) for exact daily occupancy % and peak-load ranking without double-counting.
-- **Conformed Dimensions:** `DIM_DATE`, `DIM_DEPARTMENT`, `DIM_PATIENT`.
+- `FACT_ADMISSIONS`: one row per admission with standardized dates, `los_days`, `bed_days_consumed`, and DQ flags (`CLEAN`, `SAME_DAY_DISCHARGE`, `ACTIVE_OPEN_STAY`, `TRANSFER_OVERLAP_ADJUSTED`, `DUPLICATE_OVERLAP`, `MISSING_DISCHARGE_ANOMALY`).
+- `FACT_DAILY_OCCUPANCY`: one row per `(date_key, department_id)` (2,190 rows) for daily occupancy % and peak-load ranking without double-counting multi-day intervals.
+- Dimensions: `DIM_DATE`, `DIM_DEPARTMENT`, `DIM_PATIENT`.
 
----
-
-## Repository Structure
+## Project Layout
 
 ```text
 hospital-admissions-bed-occupancy/
@@ -80,55 +76,47 @@ hospital-admissions-bed-occupancy/
 └── requirements.txt
 ```
 
----
+## Running Locally
 
-## Quickstart (Zero Setup Headaches)
-
-### 1. View the Interactive Dashboard Immediately
-Open `dashboard/index.html` directly in Chrome, Edge, or Firefox (no server required), or serve locally:
+### 1. Open the Browser Dashboard
+Open `dashboard/index.html` directly in your browser, or serve it locally:
 ```bash
 python -m http.server 8080 --directory dashboard
 ```
-Use the **Department**, **Month**, and **Admission Type** slicers, click any month bar to drill down into daily occupancy, and switch to the **Data Quality & 20-Patient Audit** tab to inspect every edge-case rule.
+Filter by **Department**, **Month**, **Year**, **Admission Type**, or **Gender** in the left sidebar, click any month bar to drill down to daily occupancy, or switch to **Data & Audit** to review the 20-patient check.
 
-### 2. Re-run the Full Python & SQL Verification Pipeline
+### 2. Re-run the Python & SQL Pipeline
 ```bash
 pip install -r requirements.txt
 python run_all.py
 ```
-This deterministically regenerates the raw data, cleans all edge cases, exports the Star Schema CSVs, updates the dashboard data and reports, and asserts `0` mismatches between Python and SQL across all `(date, department)` cells and all `20` manually verified patients (`24/24` rows).
+This regenerates the raw CSVs, runs the cleaning logic and Star Schema exports, updates the charts, reports, and `dashboard/dashboard_data.js`, and verifies SQL parity against SQLite.
 
-### 3. Update Dates Regularly (Daily Patient Entry & Discharge Workflow)
-Whenever new patients are admitted, active patients are discharged, or you want to advance the reporting snapshot date:
+### 3. Update Admissions & Discharges Regularly
+Edit `data/raw/hospital_admissions_raw.csv` directly or use `src/update_patient_record.py`:
 
-- **Source of truth:** `data/raw/hospital_admissions_raw.csv` (edit directly or via CLI helper `src/update_patient_record.py`).
-- **Admit a new patient:**
-  ```bash
-  python src/update_patient_record.py admit --patient PAT-20001 --dept "Cardiology" --adm-date 2026-01-02 --type Emergency --diagnosis "Atrial Fibrillation" --age 64 --gender M
-  ```
-- **Discharge an active patient:**
-  ```bash
-  python src/update_patient_record.py discharge --admission ADM-10001 --dis-date 2026-01-05
-  ```
-- **Refresh all dates, Star Schema tables, reports & dashboard as of any date (or `today`):**
-  ```bash
-  python src/update_patient_record.py refresh --snapshot-date today
-  ```
-`clean_admissions.py` automatically expands `DIM_DATE` and `FACT_DAILY_OCCUPANCY` from the earliest admission date through the latest date (or `--snapshot-date`), recalculates `ALOS`, `Occupancy %`, active stays, and `dashboard/dashboard_data.js`, and dynamically populates new years/months in `dashboard/index.html`.
+```bash
+# Admit a patient
+python src/update_patient_record.py admit --patient PAT-20001 --dept "Cardiology" --adm-date 2026-01-02 --type Emergency --diagnosis "Atrial Fibrillation" --age 64 --gender M
 
-### 3. Deploy to Oracle Database & Power BI Desktop
+# Discharge an active patient
+python src/update_patient_record.py discharge --admission ADM-10001 --dis-date 2026-01-05
+
+# Recompute all dates and outputs through today
+python src/update_patient_record.py refresh --snapshot-date today
+```
+
+### 4. Oracle Database & Power BI Setup
 1. **Oracle SQL:** Run `sql/oracle/01_ddl_star_schema.sql`, `02_load_data.sql` (plus `sqlldr` with `sql/oracle/sqlldr_controls/*.ctl`), `03_views_occupancy.sql`, and `04_kpi_queries.sql`.
-2. **Power BI (`.pbix`):** Follow `powerbi/POWER_BI_BUILD_GUIDE.md` using `powerbi/power_query_m.pq`, `powerbi/dax_measures.dax`, and `powerbi/hospital_theme.json` to save `Hospital_Admissions_Occupancy.pbix`.
+2. **Power BI (`.pbix`):** Follow `powerbi/POWER_BI_BUILD_GUIDE.md` using `powerbi/power_query_m.pq`, `powerbi/dax_measures.dax`, and `powerbi/hospital_theme.json`.
 
----
-
-## Key Analytical Insights
+## Findings
 
 ![Daily Occupancy Trend](reports/figures/01_daily_occupancy_trend.png)
 
-- **Highest Utilization Unit:** **Emergency** averaged **80.81%** occupancy (`173` high-load days, `92.4x` annual bed turnover).
-- **Peak Surge Window:** **November 2025** peaked at **84.67%** monthly occupancy, with **2025-11-13 (Thu)** reaching **97.58%** (`161 / 165` beds).
-- **Overflow Buffer:** **Pediatrics** averaged **63.67%** occupancy (`ALOS = 2.75 days`), offering step-down capacity flexibility during adult medical surges.
-- **Data Integrity Impact:** Standardizing `2,623` non-ISO dates, isolating `560` same-day discharges, censoring `148` active stays, truncating `23` transfer overlaps, and excluding `24` duplicate/stale anomalies prevented artificial bed double-counting.
+- **Emergency** ran highest at **80.81%** occupancy (`173` high-load days, `92.4x` annual bed turnover).
+- **November 2025** was the busiest month at **84.67%** occupancy, peaking on **2025-11-13** at **97.58%** (`161 / 165` beds).
+- **Pediatrics** averaged **63.67%** occupancy (`ALOS = 2.75 days`), leaving step-down buffer during adult surges.
+- Cleaning caught `2,623` non-ISO dates, `560` same-day discharges, `148` active stays, `23` transfer overlaps, and `24` invalid/duplicate rows.
 
-See full details in [`reports/insights_summary.md`](reports/insights_summary.md) and [`reports/data_quality_report.md`](reports/data_quality_report.md).
+Full notes are in [`reports/insights_summary.md`](reports/insights_summary.md) and [`reports/data_quality_report.md`](reports/data_quality_report.md).

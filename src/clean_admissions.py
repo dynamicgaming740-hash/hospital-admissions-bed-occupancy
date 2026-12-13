@@ -562,8 +562,8 @@ def run_pipeline(snapshot_override: date | None = None) -> dict:
     # 12. Export dashboard_data.js for zero-CORS offline HTML dashboard
     export_dashboard_js(metrics, hosp_daily, fact_daily_df, dim_dept_df, dim_date_df, dim_patient_df, valid_adm, merged_v, dq_counts, gender_daily_extra)
 
-    print(f"Pipeline completed cleanly: {len(valid_adm)} valid admissions | ALOS={overall_alos}d | Occupancy={overall_occupancy_pct}% | Peak-load days (>=85%)={high_load_days_count}")
-    print(f"Manual 20-patient verification: {metrics['manual_verification_cases_passed']}/{metrics['manual_verification_cases_total']} rows PASSED")
+    print(f"Cleaned {len(valid_adm)} admissions | ALOS {overall_alos}d | Occupancy {overall_occupancy_pct}% | Peak days (>=85%): {high_load_days_count}")
+    print(f"20-patient check: {metrics['manual_verification_cases_passed']}/{metrics['manual_verification_cases_total']} rows passed")
     return metrics
 
 

@@ -26,7 +26,7 @@ Use this ready-to-record script and shot list when recording your portfolio walk
 - **Actions:**
   1. Highlight top KPI cards: Total Valid Admissions, ALOS, Overall Bed Occupancy %, Peak-Load Days, Same-Day Discharges, Active Stays.
   2. Click **Department slicer** (e.g., `Emergency` and `General Medicine`) to show occupancy rising near/above the 85% threshold.
-  3. Click **Month slicer** (e.g., winter surge months `Jan` / `Dec`) and drill down into **Peak-Load Days** table.
+  3. Click **Month slicer** (e.g., peak months `Nov` / `Dec`) and drill down into **Peak-Load Days** table.
   4. Switch to the **Data Quality & 20-Patient Audit** view to show full transparency.
 - **Narration:**
   > "Finally, in the dashboard, executives can filter by department and month, drill down from monthly trends to daily occupancy against the 85% high-load threshold, inspect peak-load days, and audit every data-quality rule. Thanks for watching!"

@@ -130,10 +130,10 @@ def verify_sql() -> None:
         assert occ_row[1] == py_metrics["high_load_days_ge_85"]
         assert occ_row[2] == py_metrics["critical_peak_days_ge_92"]
 
-        print("SQL Verification PASSED 100%:")
-        print(f"  - Daily interval-expansion occupancy mismatches: {mismatches} / {expected_daily_rows:,} rows")
-        print(f"  - Residual patient overlaps among valid stays:   {residual_overlaps}")
-        print(f"  - SQL Valid Admissions = {kpi_row[0]:,} | ALOS = {kpi_row[3]}d | Occupancy = {occ_row[0]}% | Peak Days (>=85%) = {occ_row[1]}")
+        print("SQL parity check passed:")
+        print(f"  - Daily occupancy mismatches: {mismatches} / {expected_daily_rows:,} rows")
+        print(f"  - Residual patient overlaps:  {residual_overlaps}")
+        print(f"  - Valid admissions = {kpi_row[0]:,} | ALOS = {kpi_row[3]}d | Occupancy = {occ_row[0]}% | Peak days (>=85%) = {occ_row[1]}")
     finally:
         conn.close()
 
