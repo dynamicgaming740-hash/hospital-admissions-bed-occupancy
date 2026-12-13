@@ -955,9 +955,6 @@
       </div>
     </section>
 
-    <p class="footer-note">
-      Metro General Hospital &bull; Simulated dataset (no real patient PHI) &bull; Snapshot Cutoff: <span id="footerSnap">2025-12-31</span> &bull; 165 Licensed Beds across 6 Departments
-    </p>
   </main>
   </div>
 
@@ -1042,7 +1039,6 @@
         document.getElementById("coveringDates").textContent =
           `Covering Data From: ${firstM.name} ${firstM.year} To ${lastM.name} ${lastM.year}`;
       }
-      document.getElementById("footerSnap").textContent = DATA.snapshot_date;
       document.getElementById("infoBtn").addEventListener("click", () => {
         document.getElementById("infoDrawer").classList.toggle("open");
       });
