@@ -28,146 +28,262 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg);
+      background: #f4f7fb;
       color: var(--text);
       line-height: 1.45;
-      padding-bottom: 40px;
+      min-height: 100vh;
     }
 
-    /* Top Header */
-    .topbar {
-      background: linear-gradient(135deg, #0a2e4d 0%, #0f4c81 65%, #0d7a72 100%);
+    /* App Shell with Left Blue Sidebar (matching Power BI Command Layout) */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .sidebar {
+      width: 224px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #5cc6ff 0%, #33a6f4 48%, #1d87dc 100%);
+      color: #062138;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px 18px;
+      box-shadow: 2px 0 14px rgba(15, 76, 129, 0.14);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 20;
+    }
+
+    .sidebar-logo {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 12px;
+      padding: 10px 10px 8px;
+      text-align: center;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(6, 33, 56, 0.08);
+    }
+    .sidebar-logo-pill {
+      display: inline-block;
+      background: rgba(8, 38, 68, 0.85);
       color: #ffffff;
-      padding: 18px 28px;
-      box-shadow: 0 2px 10px rgba(10, 46, 77, 0.25);
-    }
-    .topbar-inner {
-      max-width: 1420px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-    .brand h1 {
-      font-size: 1.35rem;
+      font-size: 0.68rem;
       font-weight: 700;
-      letter-spacing: -0.01em;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand-badge {
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .brand p {
-      font-size: 0.84rem;
-      color: rgba(255, 255, 255, 0.82);
-      margin-top: 2px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-top: 4px;
     }
 
-    .nav-tabs {
+    .sidebar-nav {
       display: flex;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.12);
-      padding: 4px;
-      border-radius: 10px;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 20px;
     }
     .tab-btn {
       border: none;
       background: transparent;
-      color: rgba(255, 255, 255, 0.85);
-      padding: 8px 14px;
-      border-radius: 7px;
-      font-size: 0.84rem;
+      color: #072642;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
       transition: all 0.15s ease;
     }
-    .tab-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
-    .tab-btn.active { background: #ffffff; color: var(--navy-dark); box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
-
-    .container {
-      max-width: 1420px;
-      margin: 20px auto 0;
-      padding: 0 24px;
+    .tab-btn svg { flex-shrink: 0; opacity: 0.88; }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .tab-btn.active {
+      background: rgba(255, 255, 255, 0.92);
+      color: #062440;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(6, 33, 56, 0.14);
     }
 
-    /* Filter Bar */
-    .slicer-bar {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 18px;
-      box-shadow: var(--shadow);
+    .sidebar-date-box {
+      border-top: 1px solid rgba(255, 255, 255, 0.35);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 12px 4px;
+      margin-bottom: 14px;
+    }
+    .sidebar-date-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #062138;
+      margin-bottom: 4px;
+    }
+    .sidebar-date-status {
       display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: 16px;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #062846;
+      line-height: 1.3;
+    }
+
+    .sidebar-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
       margin-bottom: 18px;
     }
     .slicer-group {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      min-width: 180px;
+      gap: 4px;
     }
     .slicer-group label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #062138;
+      letter-spacing: 0.01em;
     }
     .slicer-group select {
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 0.86rem;
-      color: var(--text);
-      background: #f8fafc;
-      font-weight: 500;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.86);
+      font-weight: 600;
       cursor: pointer;
+      width: 100%;
     }
     .slicer-group select:focus {
-      outline: 2px solid rgba(15, 76, 129, 0.25);
-      border-color: var(--navy);
+      outline: 2px solid #ffffff;
+      background: #ffffff;
     }
-    .scope-pill {
-      margin-left: auto;
+
+    .reset-wrap {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      justify-content: center;
+    }
+    .reset-btn {
+      border: none;
+      background: transparent;
+      color: #051b30;
+      font-size: 0.84rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .reset-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(1.04);
+    }
+
+    /* Main Content Area */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      padding: 16px 24px 36px;
+    }
+    .main-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .main-title-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
+    }
+    .main-header h1 {
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+    .main-subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-style: italic;
+      margin-top: 1px;
+    }
+    .info-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1.8px solid #0f172a;
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .info-btn:hover { background: #e0f2fe; border-color: #0f4c81; color: #0f4c81; }
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+    .covering-dates {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #1e293b;
     }
     .scope-tag {
-      background: #eff6ff;
-      color: var(--navy);
-      border: 1px solid #bfdbfe;
-      padding: 6px 12px;
+      background: #e0f2fe;
+      color: #075985;
+      border: 1px solid #bae6fd;
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-size: 0.74rem;
+      font-weight: 700;
     }
-    .reset-btn {
-      border: 1px solid #cbd5e1;
+    .info-drawer {
+      display: none;
       background: #ffffff;
-      color: var(--text);
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
+      border: 1px solid #bae6fd;
+      border-left: 4px solid #0284c7;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 0.8rem;
+      color: #334155;
+      box-shadow: var(--shadow);
     }
-    .reset-btn:hover { background: #f8fafc; border-color: #94a3b8; }
+    .info-drawer.open { display: block; }
+
+    @media (max-width: 900px) {
+      .app-shell { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+      }
+      .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+      .sidebar-filters { display: grid; grid-template-columns: repeat(2, 1fr); }
+    }
 
     /* KPI Grid */
     .kpi-grid {
@@ -390,58 +506,119 @@
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <h1>
-          Hospital Admissions &amp; Bed Occupancy Dashboard
-          <span class="brand-badge">FY 2025</span>
-        </h1>
-        <p>Healthcare Capacity Analytics &bull; Star Schema &bull; Python + Oracle SQL + Power BI Ready</p>
+  <div class="app-shell">
+    <!-- Left Navigation & Slicer Sidebar -->
+    <aside class="sidebar" aria-label="Dashboard Navigation and Filters">
+      <div class="sidebar-logo">
+        <svg viewBox="0 0 80 54" width="68" height="44" aria-hidden="true">
+          <path d="M40 50 C40 50 10 33 10 17 C10 8.5 17 3 25 3 C31 3 36.5 6.5 40 12 C43.5 6.5 49 3 55 3 C63 3 70 8.5 70 17 C70 33 40 50 40 50 Z" fill="#0f4c81"/>
+          <polyline points="14,22 27,22 32,12 38,34 44,16 49,25 54,22 66,22" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div><span class="sidebar-logo-pill">CareFlow BI</span></div>
       </div>
-      <nav class="nav-tabs" aria-label="Dashboard Sections">
-        <button class="tab-btn active" data-tab="overview">Executive Overview</button>
-        <button class="tab-btn" data-tab="peakload">Peak-Load &amp; Heatmap</button>
-        <button class="tab-btn" data-tab="dq">Data Quality &amp; 20-Patient Audit</button>
-      </nav>
-    </div>
-  </header>
 
-  <main class="container">
-    <!-- Global Slicer Bar -->
-    <section class="slicer-bar" aria-label="Interactive Slicers">
-      <div class="slicer-group" style="min-width:120px;">
-        <label for="yearSelect">Year</label>
-        <select id="yearSelect">
-          <option value="2025">2025 (FY)</option>
-        </select>
+      <nav class="sidebar-nav" aria-label="Dashboard Views">
+        <button class="tab-btn active" data-tab="overview">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          Overview
+        </button>
+        <button class="tab-btn" data-tab="peakload">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 21h18M5 21V7l7-4 7 4v14"></path>
+            <path d="M9 21v-6h6v6M9 10h.01M15 10h.01"></path>
+          </svg>
+          Hospital Peaks
+        </button>
+        <button class="tab-btn" data-tab="dq">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+            <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+            <path d="M9 14l2 2 4-4"></path>
+          </svg>
+          Data &amp; Audit
+        </button>
+      </nav>
+
+      <div class="sidebar-date-box">
+        <div class="sidebar-date-title">Date</div>
+        <div class="sidebar-date-status">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+            <path d="M16 2v4M8 2v4M3 10h18"></path>
+          </svg>
+          <span id="sidebarFilterStatus">No filters applied</span>
+        </div>
       </div>
-      <div class="slicer-group">
-        <label for="deptSelect">Department</label>
-        <select id="deptSelect">
-          <option value="ALL">All Departments (165 Beds)</option>
-        </select>
+
+      <div class="sidebar-filters" aria-label="Interactive Slicers">
+        <div class="slicer-group">
+          <label for="deptSelect">Department</label>
+          <select id="deptSelect">
+            <option value="ALL">All</option>
+          </select>
+        </div>
+        <div class="slicer-group">
+          <label for="monthSelect">Month</label>
+          <select id="monthSelect">
+            <option value="ALL">All</option>
+          </select>
+        </div>
+        <div class="slicer-group">
+          <label for="yearSelect">Year</label>
+          <select id="yearSelect">
+            <option value="ALL">All</option>
+          </select>
+        </div>
+        <div class="slicer-group">
+          <label for="admTypeSelect">Admission Type</label>
+          <select id="admTypeSelect">
+            <option value="ALL">All</option>
+            <option value="Emergency">Emergency</option>
+            <option value="Elective">Elective</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+        </div>
       </div>
-      <div class="slicer-group">
-        <label for="monthSelect">Month (Drill-Down)</label>
-        <select id="monthSelect">
-          <option value="ALL">All Months (Jan–Dec)</option>
-        </select>
+
+      <div class="reset-wrap">
+        <button id="resetBtn" class="reset-btn" type="button" title="Reset all filters">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          RESET
+        </button>
       </div>
-      <div class="slicer-group">
-        <label for="admTypeSelect">Admission Type</label>
-        <select id="admTypeSelect">
-          <option value="ALL">All Admission Types</option>
-          <option value="Emergency">Emergency</option>
-          <option value="Elective">Elective</option>
-          <option value="Urgent">Urgent</option>
-        </select>
+    </aside>
+
+    <!-- Main Right Dashboard Canvas -->
+    <main class="main-area">
+      <header class="main-header">
+        <div>
+          <div class="main-title-row">
+            <h1>Hospital Admissions &amp; Bed Occupancy | Capacity</h1>
+            <button id="infoBtn" class="info-btn" type="button" title="View KPI Definitions & Edge-Case Rules">i</button>
+          </div>
+          <p class="main-subtitle">Analysing admissions, discharges, ALOS, bed occupancy %, peak-load days, and EHR data quality across all departments</p>
+        </div>
+        <div class="header-right">
+          <div id="coveringDates" class="covering-dates">Covering Data From: Jan 2025 To Dec 2025</div>
+          <span id="scopeTag" class="scope-tag">Scope: All Years &bull; All Departments &bull; All Months</span>
+        </div>
+      </header>
+
+      <div id="infoDrawer" class="info-drawer">
+        <strong>KPI &amp; Edge-Case Rules:</strong>
+        <strong>ALOS</strong> = completed stays mean (<code>discharge_date - admission_date</code>);
+        <strong>Same-Day Discharges</strong> count as <code>los_days = 0</code> and <code>1</code> bed-day for occupancy;
+        <strong>Missing Discharge Dates</strong> marked <code>Active</code> are censored at snapshot date (excluded from completed ALOS);
+        <strong>Overlapping Stays</strong> are deduplicated (same-dept) or truncated at transfer admission (cross-dept).
       </div>
-      <div class="scope-pill">
-        <span id="scopeTag" class="scope-tag">Scope: 2025 &bull; All Departments &bull; All Months</span>
-        <button id="resetBtn" class="reset-btn" type="button">Reset Filters</button>
-      </div>
-    </section>
 
     <!-- TAB 1: EXECUTIVE OVERVIEW -->
     <section id="tab-overview" class="tab-panel active">
@@ -759,9 +936,10 @@
     </section>
 
     <p class="footer-note">
-      Hospital Admissions &amp; Bed Occupancy Dashboard &bull; Snapshot Cutoff: 2025-12-31 &bull; 165 Licensed Beds across 6 Departments
+      Hospital Admissions &amp; Bed Occupancy Dashboard &bull; Snapshot Cutoff: <span id="footerSnap">2025-12-31</span> &bull; 165 Licensed Beds across 6 Departments
     </p>
   </main>
+  </div>
 
   <div id="tooltip" class="chart-tooltip"></div>
 
@@ -834,6 +1012,18 @@
         deptSelect.appendChild(opt);
       });
       populateYearAndMonthSelectors();
+
+      // Header covering dates + info toggle
+      const firstM = ALL_MONTHS[0];
+      const lastM = ALL_MONTHS[ALL_MONTHS.length - 1];
+      if (firstM && lastM) {
+        document.getElementById("coveringDates").textContent =
+          `Covering Data From: ${firstM.name} ${firstM.year} To ${lastM.name} ${lastM.year}`;
+      }
+      document.getElementById("footerSnap").textContent = DATA.snapshot_date;
+      document.getElementById("infoBtn").addEventListener("click", () => {
+        document.getElementById("infoDrawer").classList.toggle("open");
+      });
 
       const dqFilterSelect = document.getElementById("dqFilterSelect");
       const uniqueFlags = [...new Set(DATA.verification_20.map(r => r.flag))];
@@ -917,6 +1107,14 @@
         const monthLbl = monthObj ? `${monthObj.name} ${monthObj.year}` : "All Months";
         const typeLbl = state.admType === "ALL" ? "" : ` • ${state.admType}`;
         scopeTag.textContent = `Scope: ${yearLbl} • ${deptLbl} • ${monthLbl}${typeLbl}`;
+
+        const activeFilterParts = [];
+        if (state.year !== "ALL") activeFilterParts.push(`FY ${state.year}`);
+        if (state.dept !== "ALL") activeFilterParts.push(state.dept);
+        if (monthObj) activeFilterParts.push(`${monthObj.name} ${monthObj.year}`);
+        if (state.admType !== "ALL") activeFilterParts.push(state.admType);
+        document.getElementById("sidebarFilterStatus").textContent =
+          activeFilterParts.length ? activeFilterParts.join(", ") : "No filters applied";
 
         // Filter daily census (Year + Dept + Month)
         const dailyFiltered = DATA.daily.filter(r =>
