@@ -9,7 +9,7 @@ Use this ready-to-record script and shot list when recording your portfolio walk
 ### 1. Problem & Architecture (0:00 – 0:35)
 - **Screen:** Show `README.md` and `docs/star_schema_diagram.md` (or `docs/star_schema_diagram.png`).
 - **Narration:**
-  > "Hi, this is my **Hospital Admissions and Bed Occupancy Dashboard** project. Hospital bed managers need accurate Average Length of Stay (ALOS), daily Bed Occupancy %, and early visibility into Peak-Load Days—but raw EHR exports have real-world edge cases like same-day discharges, missing discharge dates, and overlapping stays. To solve this cleanly, I built an end-to-end pipeline in Python, Oracle SQL, and Power BI backed by a Star Schema."
+  > "Hi, this is my **Hospital Admissions and Bed Occupancy Dashboard** project. Note upfront that all records come from a simulated hospital dataset—no real patient data is used. Hospital bed managers need accurate Average Length of Stay (ALOS), daily Bed Occupancy %, and early visibility into Peak-Load Days—but raw EHR exports have real-world edge cases like same-day discharges, missing discharge dates, and overlapping stays. To solve this cleanly, I built an end-to-end pipeline in Python, Oracle SQL, and Power BI backed by a Star Schema."
 
 ### 2. Raw Data Edge Cases & Python Cleaning Pipeline (0:35 – 1:15)
 - **Screen:** Open terminal and run `python src/clean_admissions.py`, then show `reports/data_quality_report.md` and `data/processed/manual_verification_20_patients.csv`.

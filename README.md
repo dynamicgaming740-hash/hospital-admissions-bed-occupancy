@@ -2,6 +2,8 @@
 
 Data pipeline and bed-capacity dashboard for **Metro General Hospital** (165 staffed beds across General Medicine, Cardiology, Orthopedics, Neurology, Emergency, and Pediatrics). Built with **Python**, **Oracle SQL**, and **Power BI**, plus a standalone browser dashboard.
 
+> **Data Note:** All records in this project come from a **simulated hospital dataset** generated for analytical demonstration—no real patient or Protected Health Information (PHI) data is used.
+
 The pipeline starts from messy EHR admission exports—including **same-day discharges**, **missing discharge dates**, and **overlapping stays**—cleans them into a Star Schema, cross-checks calculations against SQL and 20 hand-verified patient records, and surfaces **ALOS**, **Bed Occupancy %**, and **Peak-Load Days**.
 
 ## Key Metrics (FY 2025)

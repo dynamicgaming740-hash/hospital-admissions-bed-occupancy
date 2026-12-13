@@ -19,7 +19,8 @@ Build an end-to-end **Healthcare Analytics Pipeline & Bed Occupancy Dashboard** 
 
 ## 2. Reporting Period & Reference Bed Capacity
 
-- **Scope:** Single hospital (**Metro General Hospital**, `165` staffed beds across 6 departments), structured so a `DIM_HOSPITAL` table can be added later for multi-site reporting.
+- **Scope:** Single fictional hospital (**Metro General Hospital**, `165` staffed beds across 6 departments), structured so a `DIM_HOSPITAL` table can be added later for multi-site reporting.
+- **Dataset Disclaimer:** All patient, admission, and diagnosis records are **simulated synthetic data** (no real patient records or PHI).
 - **Analysis Window:** `2025-01-01` through `2025-12-31` (365 days, automatically expandable via `run_pipeline`)
 - **Snapshot Cutoff Date:** `2025-12-31` (default; dynamically updates with new entries)
 - **Total Licensed Staffed Beds:** `165` beds across 6 clinical departments:
