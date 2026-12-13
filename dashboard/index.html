@@ -495,7 +495,18 @@
       font-size: 0.74rem;
       color: var(--blue);
       font-weight: 600;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease;
     }
+    .clickable-hint:hover {
+      background: #dbeafe;
+    }
+    .m-col { cursor: pointer; }
+    .m-col:hover .m-bar { filter: brightness(0.92); stroke-width: 1.8; }
 
     .footer-note {
       text-align: center;
@@ -687,9 +698,9 @@
           <div class="card-header">
             <div>
               <div class="card-title">Department-wise Admissions, Occupancy % &amp; Average Stay</div>
-              <div class="card-sub">Click a department row to cross-filter &bull; Vertical line = 85% threshold</div>
+              <div class="card-sub">Click any department row below to cross-filter &bull; Vertical line = 85% threshold</div>
             </div>
-            <span class="clickable-hint">Click row to filter</span>
+            <button id="deptHintBtn" type="button" class="clickable-hint">Click row to filter</button>
           </div>
           <div id="deptBars"></div>
         </div>
@@ -701,9 +712,9 @@
           <div class="card-header">
             <div>
               <div class="card-title">Monthly Admission Trends &amp; Bed Occupancy %</div>
-              <div class="card-sub">Click any month bar to drill down into daily bed occupancy</div>
+              <div class="card-sub">Click any month bar below to drill down into daily bed occupancy</div>
             </div>
-            <span class="clickable-hint">Click bar to drill down</span>
+            <button id="monthHintBtn" type="button" class="clickable-hint">Click bar to drill down</button>
           </div>
           <div class="svg-box">
             <svg id="monthlySvg" viewBox="0 0 640 255" width="100%" height="255" role="img" aria-label="Monthly Admissions and Occupancy Chart"></svg>
@@ -1287,6 +1298,54 @@
         });
       }
 
+      // Event delegation for clickable rows, monthly drill-down bars, and header hint pills
+      let lastDeptStats = [];
+      let lastMonthStats = [];
+
+      function toggleDeptFilter(deptName) {
+        state.dept = (state.dept === deptName) ? "ALL" : deptName;
+        deptSelect.value = state.dept;
+        render();
+      }
+
+      function toggleMonthDrillDown(ym) {
+        state.month = (state.month === ym) ? "ALL" : ym;
+        monthSelect.value = state.month;
+        render();
+      }
+
+      document.getElementById("deptBars").addEventListener("click", evt => {
+        const row = evt.target.closest("[data-dept]");
+        if (row) toggleDeptFilter(row.dataset.dept);
+      });
+
+      document.getElementById("deptAdmAlosBars").addEventListener("click", evt => {
+        const row = evt.target.closest("[data-dept]");
+        if (row) toggleDeptFilter(row.dataset.dept);
+      });
+
+      document.getElementById("monthlySvg").addEventListener("click", evt => {
+        const col = evt.target.closest("[data-ym]");
+        if (col) toggleMonthDrillDown(col.dataset.ym);
+      });
+
+      document.getElementById("deptHintBtn").addEventListener("click", () => {
+        if (state.dept !== "ALL") {
+          toggleDeptFilter("ALL");
+        } else if (lastDeptStats.length) {
+          toggleDeptFilter(lastDeptStats[0].name);
+        }
+      });
+
+      document.getElementById("monthHintBtn").addEventListener("click", () => {
+        if (state.month !== "ALL") {
+          toggleMonthDrillDown("ALL");
+        } else if (lastMonthStats.length) {
+          const peakM = [...lastMonthStats].sort((a, b) => b.pct - a.pct)[0];
+          toggleMonthDrillDown(peakM.ym);
+        }
+      });
+
       function renderDeptBars() {
         const container = document.getElementById("deptBars");
         const rows = DATA.departments.map(dept => {
@@ -1333,14 +1392,7 @@
           `;
         }).join("");
 
-        container.querySelectorAll(".dept-row").forEach(row => {
-          row.addEventListener("click", () => {
-            const clicked = row.dataset.dept;
-            state.dept = (state.dept === clicked) ? "ALL" : clicked;
-            deptSelect.value = state.dept;
-            render();
-          });
-        });
+        lastDeptStats = rows;
         return rows;
       }
 
@@ -1377,15 +1429,6 @@
             <div class="dept-alos">${r.alos.toFixed(2)}d</div>
           </div>
         `).join("");
-
-        container.querySelectorAll(".dept-row").forEach(row => {
-          row.addEventListener("click", () => {
-            const clicked = row.dataset.dept;
-            state.dept = (state.dept === clicked) ? "ALL" : clicked;
-            deptSelect.value = state.dept;
-            render();
-          });
-        });
       }
 
       function renderBottomAnalysis(deptStats, mStats, dailySeries) {
@@ -1461,16 +1504,29 @@
           html += `<text x="${W - pad.right + 6}" y="${y + 4}" text-anchor="start" font-size="10" fill="${p === 85 ? '#d97706' : '#dc2626'}">${p}%</text>`;
         });
 
-        // Bars
+        lastMonthStats = mStats;
+
+        // Hint button labels reflect current filter/drill-down state
+        const deptHintBtn = document.getElementById("deptHintBtn");
+        deptHintBtn.textContent = state.dept === "ALL" ? "Click row to filter" : `Filtered: ${state.dept} (Clear)`;
+        const monthHintBtn = document.getElementById("monthHintBtn");
+        const activeM = ALL_MONTHS.find(x => x.ym === state.month);
+        monthHintBtn.textContent = activeM ? `Drilled: ${activeM.name} ${activeM.year} (Zoom out)` : "Click bar to drill down";
+
+        // Full-column clickable groups (bar + label + column whitespace)
         mStats.forEach((m, i) => {
-          const x = pad.left + i * barSlot + (barSlot - barW) / 2;
+          const slotX = pad.left + i * barSlot;
+          const x = slotX + (barSlot - barW) / 2;
           const y = yAdm(m.adm);
           const h = pad.top + plotH - y;
           const isSel = state.month === m.ym;
           const fill = isSel ? "#0f4c81" : (state.month === "ALL" ? "#93c5fd" : "#cbd5e1");
           const stroke = isSel ? "#0a2e4d" : "#3b82f6";
-          html += `<rect class="m-bar" data-ym="${m.ym}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1" style="cursor:pointer" />`;
+          html += `<g class="m-col" data-ym="${m.ym}">`;
+          html += `<rect x="${slotX.toFixed(1)}" y="${pad.top}" width="${barSlot.toFixed(1)}" height="${(plotH + 28).toFixed(1)}" fill="transparent" pointer-events="all" />`;
+          html += `<rect class="m-bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1" />`;
           html += `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 11}" text-anchor="middle" font-size="10.5" font-weight="${isSel ? '700' : '500'}" fill="${isSel ? '#0f4c81' : '#64748b'}">${m.name}</text>`;
+          html += `</g>`;
         });
 
         // Occupancy line overlay
@@ -1484,21 +1540,16 @@
 
         svg.innerHTML = html;
 
-        svg.querySelectorAll(".m-bar").forEach((bar, i) => {
+        svg.querySelectorAll(".m-col").forEach((col, i) => {
           const m = mStats[i];
-          bar.addEventListener("mousemove", evt => {
+          col.addEventListener("mousemove", evt => {
             showTooltip(evt, `
               <strong>${m.name} ${m.year}</strong> (click to drill down)<br/>
               Admissions: <strong>${fmtInt(m.adm)}</strong><br/>
               Bed Occupancy: <strong>${m.pct.toFixed(2)}%</strong>
             `);
           });
-          bar.addEventListener("mouseleave", hideTooltip);
-          bar.addEventListener("click", () => {
-            state.month = (state.month === m.ym) ? "ALL" : m.ym;
-            monthSelect.value = state.month;
-            render();
-          });
+          col.addEventListener("mouseleave", hideTooltip);
         });
         return mStats;
       }
