@@ -39,7 +39,7 @@ CALCULATE(
     FACT_ADMISSIONS[stay_status] = "DISCHARGED"
 )
 
-ALOS (Inpatient Only >=1d) =
+ALOS Inpatient Only =
 CALCULATE(
     AVERAGE(FACT_ADMISSIONS[los_days]),
     FACT_ADMISSIONS[is_valid_for_metrics] = 1,
@@ -86,7 +86,7 @@ VAR SelectedDays = VALUES(DIM_DATE[full_date])
 RETURN
 DIVIDE([Occupied Bed-Days], [Available Bed-Days], 0)
 
-Peak-Load Days (>=85%) =
+Peak-Load Days =
 COUNTROWS(
     FILTER(
         SUMMARIZE(
@@ -98,7 +98,7 @@ COUNTROWS(
     )
 )
 
-Critical Peak Days (>=92%) =
+Critical Peak Days =
 COUNTROWS(
     FILTER(
         SUMMARIZE(

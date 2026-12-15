@@ -12,7 +12,7 @@ Verify every deliverable and verification check below before submitting your pro
 | 2 | ER / Star Schema diagram | [docs/star_schema_diagram.md](../docs/star_schema_diagram.md) & [star_schema_diagram.png](../docs/star_schema_diagram.png) | Done |
 | 3 | Python cleaning script & notebook | [src/clean_admissions.py](../src/clean_admissions.py) & [notebooks/01_admissions_cleaning_and_eda.ipynb](../notebooks/01_admissions_cleaning_and_eda.ipynb) | Done |
 | 4 | Oracle SQL scripts (DDL, load, views, queries) | [sql/oracle/](../sql/oracle/) + [ORACLE_EXECUTION_GUIDE.md](../sql/oracle/ORACLE_EXECUTION_GUIDE.md) | Done |
-| 5 | Interactive Dashboard & Power BI (`.pbix`) | [dashboard/index.html](../dashboard/index.html) (live HTML) & [powerbi/POWER_BI_BUILD_GUIDE.md](../powerbi/POWER_BI_BUILD_GUIDE.md) | `.pbix` requires Power BI Desktop export |
+| 5 | Interactive Dashboard & Power BI (`.pbix`) | [dashboard/index.html](../dashboard/index.html) & [Hospital_Admissions_Occupancy.pbix](../powerbi/Hospital_Admissions_Occupancy.pbix) | Done |
 | 6 | Data-quality report | [reports/data_quality_report.md](../reports/data_quality_report.md) | Done |
 | 7 | Insights summary | [reports/insights_summary.md](../reports/insights_summary.md) + [reports/figures/](../reports/figures/) | Done |
 | 8 | README, GitHub repository & demo video | [README.md](../README.md), [GitHub Repo](https://github.com/dynamicgaming740-hash/hospital-admissions-bed-occupancy), [demo_video_script.md](../docs/demo_video_script.md) | Repo public; record demo video |
@@ -32,12 +32,7 @@ Verify every deliverable and verification check below before submitting your pro
 
 ## 3. Final Steps Before Submission (Manual Desktop Actions)
 
-- [ ] **Build & Save `.pbix`:** Open Power BI Desktop, follow [powerbi/POWER_BI_BUILD_GUIDE.md](../powerbi/POWER_BI_BUILD_GUIDE.md), verify all KPIs match the reconciliation table (`11,744` admissions, `3.76` ALOS, `74.10%` occupancy, `44` peak-load days), and save `powerbi/Hospital_Admissions_Occupancy.pbix`.
+- [x] **Build & Save `.pbix`:** Saved [powerbi/Hospital_Admissions_Occupancy.pbix](../powerbi/Hospital_Admissions_Occupancy.pbix) in Power BI Desktop (`11,744` admissions, `11,596` discharged, `3.76` ALOS, `74.10%` occupancy, `44` peak-load days, Page 2 diagnosis drill-down, Page 3 20-patient audit).
 - [ ] **Record Demo Video (`demo_video.mp4`):** Follow [docs/demo_video_script.md](../docs/demo_video_script.md) (2–3 min walkthrough of architecture, Python cleaning, SQL checks, and dashboard slicers/drill-down).
-- [ ] **Push Final Assets & Confirm Public Repo:**
-  ```powershell
-  git add powerbi/Hospital_Admissions_Occupancy.pbix
-  git commit -m "Add Power BI workbook (.pbix)"
-  git push origin main
-  ```
+- [x] **Push Final Assets & Confirm Public Repo:** `.pbix` pushed to `https://github.com/dynamicgaming740-hash/hospital-admissions-bed-occupancy`.
 - [ ] **Final Sanity Run:** Run `python run_all.py` one last time if any data changes were made and confirm `exit 0`.
